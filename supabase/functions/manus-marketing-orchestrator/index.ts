@@ -27,6 +27,7 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
+
 type Json = Record<string, unknown>;
 
 function response(body: Json, status = 200): Response {
@@ -57,10 +58,58 @@ async function sha256Hex(body: Uint8Array): Promise<string> {
     .join("");
 }
 
+/** True when the PEM actually contains a key body, not just the header line. */
+export function pemLooksComplete(pem: string | undefined | null): boolean {
+  if (!pem) return false;
+  const body = pem
+    .replace(/\\n/g, "\n")
+    .replace(/-----[^-]+-----/g, "")
+    .replace(/\s/g, "");
+  return body.length > 100;
+}
+
+let cachedManusKey: { pem: string; fetchedAt: number } | null = null;
+
+/**
+ * Fetches Manus's webhook signing key from their API when the stored secret is
+ * missing or truncated. Needs MANUS_API_KEY; the result is cached for an hour.
+ */
+async function fetchManusPublicKey(): Promise<string | null> {
+  const apiKey = Deno.env.get("MANUS_API_KEY");
+  if (!apiKey) return null;
+  if (cachedManusKey && Date.now() - cachedManusKey.fetchedAt < 3_600_000) return cachedManusKey.pem;
+
+  const endpoints = [
+    "https://api.manus.ai/v2/webhook.publicKey",
+    "https://api.manus.ai/v1/webhook/public_key",
+  ];
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { headers: { "x-manus-api-key": apiKey } });
+      if (!res.ok) continue;
+      const body = await res.json().catch(() => null);
+      const pem = (body as { public_key?: unknown } | null)?.public_key;
+      if (typeof pem === "string" && pemLooksComplete(pem)) {
+        cachedManusKey = { pem, fetchedAt: Date.now() };
+        return pem;
+      }
+    } catch {
+      // try the next endpoint
+    }
+  }
+  return null;
+}
+
+async function resolveManusPublicKey(): Promise<string | null> {
+  const stored = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY");
+  if (pemLooksComplete(stored)) return stored!;
+  return await fetchManusPublicKey();
+}
+
 async function verifyManusSignature(request: Request, rawBody: Uint8Array): Promise<boolean> {
   const signature = request.headers.get("X-Webhook-Signature");
   const timestamp = request.headers.get("X-Webhook-Timestamp");
-  const publicKeyPem = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY");
+  const publicKeyPem = await resolveManusPublicKey();
   if (!signature || !timestamp || !publicKeyPem) return false;
   if (!/^\d+$/.test(timestamp)) return false;
   const timestampSeconds = Number(timestamp);
@@ -313,12 +362,24 @@ serve(async (request) => {
 
     if (!signatureValid) {
       const publicKeyPem = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY") ?? "";
+      const keyIncomplete = !!publicKeyPem && !pemLooksComplete(publicKeyPem);
       console.warn("Rejected Manus delivery", {
         keyConfigured: publicKeyPem.length > 0,
         keyLength: publicKeyPem.length,
+        keyIncomplete,
+        apiKeyConfigured: !!Deno.env.get("MANUS_API_KEY"),
         keyHasHeader: publicKeyPem.includes("BEGIN PUBLIC KEY"),
         keyHasEscapedNewlines: publicKeyPem.includes("\\n"),
       });
+      // A header-only key can never verify anything: say so instead of returning
+      // a generic signature error that looks like a Manus-side problem.
+      if (keyIncomplete) {
+        return response({
+          error: "Webhook public key is incomplete",
+          code: "WEBHOOK_KEY_INCOMPLETE",
+          hint: "Store the full PEM from GET /v2/webhook.publicKey, or set MANUS_API_KEY so the key is fetched automatically.",
+        }, 503);
+      }
       return response({ error: "Invalid webhook signature" }, 401);
     }
 
