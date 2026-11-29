@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useBusiness } from '@/hooks/useBusiness';
 import { useToast } from '@/hooks/use-toast';
 import { logger } from '@/lib/logger';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database, TablesUpdate } from '@/integrations/supabase/types';
 
 type PostTemplate = Database['public']['Tables']['post_templates']['Row'];
 type ChannelType = Database['public']['Enums']['channel_type'];
@@ -115,7 +115,7 @@ export function usePostTemplates(): UsePostTemplatesReturn {
 
   const updateTemplate = async (id: string, data: UpdateTemplateData): Promise<boolean> => {
     try {
-      const updateData: Record<string, unknown> = {};
+      const updateData: TablesUpdate<'post_templates'> = {};
       
       if (data.name !== undefined) updateData.name = data.name;
       if (data.content !== undefined) updateData.content = data.content;
