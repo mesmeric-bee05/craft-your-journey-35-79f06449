@@ -4,11 +4,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { rateLimit, DEFAULT_LIMITS } from "../_shared/rate-limiter.ts";
-import {
-  aiNotConfiguredResponse,
-  createChatCompletion,
-  isAIConfigured,
-} from "../_shared/ai-provider.ts";
+import { createChatCompletion } from "../_shared/ai-provider.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -56,6 +52,7 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
     if (!auth) {
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
@@ -152,8 +149,7 @@ serve(async (req) => {
       if (!cust) return badRef("customer_id");
     }
 
-    if (!isAIConfigured()) return aiNotConfiguredResponse();
-
+    // Analyse through the shared provider so any configured key works.
     const aiResp = await createChatCompletion({
       model: "google/gemini-2.5-flash",
       messages: [
@@ -168,7 +164,7 @@ serve(async (req) => {
       ],
       tools: [TOOL],
       tool_choice: { type: "function", function: { name: "report_sentiment" } },
-    });
+    } as any);
 
     if (!aiResp.ok) {
       const t = await aiResp.text();
