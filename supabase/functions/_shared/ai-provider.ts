@@ -419,7 +419,28 @@ function openAIModelName(model?: string): string {
   return isOpenAIModel ? bare : "gpt-4o-mini";
 }
 
-async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Response> {
+function openAIBody(
+  request: ChatRequest,
+  useMaxCompletionTokens: boolean,
+): Record<string, unknown> {
+  const maxTokens = request.max_tokens ?? 800;
+  return {
+    model: openAIModelName(request.model),
+    messages: request.messages,
+    temperature: request.temperature ?? 0.7,
+    // Newer OpenAI models renamed the output limit; older ones reject the new
+    // name, so the caller retries with the other spelling on a 400.
+    ...(useMaxCompletionTokens ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
+    ...(request.tools ? { tools: request.tools } : {}),
+    ...(request.tool_choice ? { tool_choice: request.tool_choice } : {}),
+  };
+}
+
+async function callOpenAIWith(
+  request: ChatRequest,
+  apiKey: string,
+  useMaxCompletionTokens: boolean,
+): Promise<Response> {
   const base = (readEnv("OPENAI_BASE_URL") ?? "https://api.openai.com/v1").replace(/\/+$/, "");
   const upstream = await fetch(`${base}/chat/completions`, {
     method: "POST",
@@ -427,14 +448,7 @@ async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Respons
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      model: openAIModelName(request.model),
-      messages: request.messages,
-      max_tokens: request.max_tokens ?? 800,
-      temperature: request.temperature ?? 0.7,
-      ...(request.tools ? { tools: request.tools } : {}),
-      ...(request.tool_choice ? { tool_choice: request.tool_choice } : {}),
-    }),
+    body: JSON.stringify(openAIBody(request, useMaxCompletionTokens)),
   });
 
   const text = await upstream.text();
@@ -442,6 +456,12 @@ async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Respons
     status: upstream.status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Response> {
+  const first = await callOpenAIWith(request, apiKey, false);
+  if (first.status !== 400) return first;
+  return callOpenAIWith(request, apiKey, true);
 }
 
 /**
@@ -461,7 +481,7 @@ export async function createChatCompletion(request: ChatRequest): Promise<Respon
     const response = await callOpenAI(request, openAIKey);
     const canFallBack = Boolean(geminiKey ?? lovableKey);
     if (response.ok || !canFallBack) return response;
-    if (![401, 402, 403, 404, 429, 500, 502, 503, 529].includes(response.status)) return response;
+    if (![400, 401, 402, 403, 404, 422, 429, 500, 502, 503, 529].includes(response.status)) return response;
   }
 
   if (geminiKey) return callGemini(request, geminiKey);
