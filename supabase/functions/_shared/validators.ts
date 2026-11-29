@@ -39,10 +39,13 @@ export const GenerateContentSchema = z.object({
     'professional', 'casual', 'friendly', 
     'formal', 'humorous', 'urgent'
   ]).optional().default('professional'),
-  platform: z.enum([
-    'whatsapp', 'instagram', 'facebook', 
-    'tiktok', 'twitter', 'email'
-  ]).optional(),
+  // Free-text platform ("Instagram", "Telegram", "X" …). Normalised to a
+  // lowercase token; only known tokens map to server-owned instructions, so
+  // input is never interpolated into the prompt.
+  platform: z.string()
+    .max(40, 'Platform is too long')
+    .optional()
+    .transform(val => val?.toLowerCase().trim() || undefined),
 }).strict(); // Reject unexpected fields
 
 export type GenerateContentInput = z.infer<typeof GenerateContentSchema>;
