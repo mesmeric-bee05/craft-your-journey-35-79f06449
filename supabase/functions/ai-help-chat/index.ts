@@ -2,7 +2,7 @@
  * AI Help Chat Edge Function
  * 
  * Provides contextual AI assistance for SmartReach platform users.
- * Uses the shared AI adapter (Gemini, Lovable gateway, or OpenAI-compatible).
+ * Uses the shared AI provider (OpenAI-compatible, Gemini, or Lovable gateway).
  * 
  * SECURITY:
  * - JWT authentication required
@@ -18,7 +18,6 @@ import { logError, logSecurityEvent, internalError } from "../_shared/errors.ts"
 import { getCorsHeaders, secureResponse } from "../_shared/security-headers.ts";
 import { createChatCompletion } from "../_shared/ai-provider.ts";
 import { z } from "https://esm.sh/zod@3.22.4";
-
 
 const HelpChatSchema = z.object({
   message: z.string().min(1).max(2000),
@@ -106,7 +105,7 @@ serve(async (req) => {
 
     if (!response.ok) {
       const errorData = await response.text();
-      logError('AI provider error', new Error(errorData), { status: response.status });
+      logError('AI provider error', new Error(errorData.slice(0, 500)), { status: response.status });
       throw new Error(`AI provider error: ${response.status}`);
     }
 
