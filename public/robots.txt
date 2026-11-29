@@ -17,4 +17,4 @@ Disallow: /onboarding
 Disallow: /mfa-challenge
 Disallow: /reset-password
 
-Sitemap: https://craft-your-journey-35.lovable.app/sitemap.xml
+Sitemap: https://craft-your-journey-ecru.vercel.app/sitemap.xml

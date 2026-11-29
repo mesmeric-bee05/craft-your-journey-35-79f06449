@@ -1,7 +1,12 @@
 import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 
-const SITE = "https://craft-your-journey-35.lovable.app";
+/** Canonical origin: the configured public URL, else whatever origin is serving
+ * the app, so canonicals never point at a domain the site has left behind. */
+const SITE = (
+  (import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) ??
+  (typeof window !== "undefined" ? window.location.origin : "https://craft-your-journey-ecru.vercel.app")
+).replace(/\/$/, "");
 
 interface SEOProps {
   title: string;
