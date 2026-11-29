@@ -138,13 +138,25 @@ export default function Till() {
       await Promise.all([refetchTransactions(), refetchWallet()]);
     } catch (err: any) {
       let message = err.message ?? 'Deposit failed';
+      // The function returns a JSON body as text; unwrap it so the owner reads a
+      // sentence instead of raw JSON.
+      try {
+        const parsed = JSON.parse(message);
+        message = parsed?.error?.message ?? parsed?.error ?? parsed?.message ?? message;
+      } catch {
+        /* already plain text */
+      }
+      let title = 'Deposit failed';
       // Surface friendly text for structured function errors.
       if (message.includes('PHONE_MISMATCH') || message.includes('registered phone')) {
         message = 'Deposits can only be sent to your registered phone number.';
       } else if (message.includes('No active business')) {
         message = 'Create or join a business first.';
+      } else if (/not configured/i.test(message)) {
+        title = 'M-Pesa is not connected yet';
+        message = 'Add your Safaricom Daraja credentials in Settings → Payments, and deposits will start working straight away.';
       }
-      toast({ title: 'Deposit failed', description: message, variant: 'destructive', duration: 8000 });
+      toast({ title, description: message, variant: 'destructive', duration: 9000 });
     } finally {
       setDepositing(false);
     }
