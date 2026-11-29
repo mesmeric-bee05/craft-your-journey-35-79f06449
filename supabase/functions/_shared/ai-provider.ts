@@ -407,25 +407,35 @@ async function callLovable(request: ChatRequest, apiKey: string): Promise<Respon
 }
 
 /**
- * Call sites name Gemini models (`google/gemini-2.5-flash-lite`); OpenAI rejects
- * those outright. Anything that is not an OpenAI model name is sent as the
- * configured default instead, so the paid provider is actually usable.
+ * Call sites name Gemini models (`google/gemini-2.5-flash-lite`) and compatible
+ * gateways use their own identifiers, so a short ordered list of model names is
+ * tried until one is accepted. Setting OPENAI_MODEL overrides the list.
  */
-function openAIModelName(model?: string): string {
+const OPENAI_MODEL_CANDIDATES = [
+  "gpt-4o-mini",
+  "gpt-4.1-mini",
+  "gpt-4o",
+  "openai/gpt-4o-mini",
+  "gpt-3.5-turbo",
+];
+
+function openAIModelCandidates(model?: string): string[] {
   const override = readEnv("OPENAI_MODEL");
-  if (override) return override;
+  if (override) return [override, ...OPENAI_MODEL_CANDIDATES.filter((m) => m !== override)];
   const bare = (model ?? "").trim();
-  const isOpenAIModel = /^(gpt-|chatgpt|o1|o3|o4|ft:)/i.test(bare);
-  return isOpenAIModel ? bare : "gpt-4o-mini";
+  const isOpenAIModel = /^(gpt-|chatgpt|o1|o3|o4|ft:|openai\/)/i.test(bare);
+  const primary = isOpenAIModel ? bare : OPENAI_MODEL_CANDIDATES[0];
+  return [primary, ...OPENAI_MODEL_CANDIDATES.filter((m) => m !== primary)];
 }
 
 function openAIBody(
   request: ChatRequest,
+  model: string,
   useMaxCompletionTokens: boolean,
 ): Record<string, unknown> {
   const maxTokens = request.max_tokens ?? 800;
   return {
-    model: openAIModelName(request.model),
+    model,
     messages: request.messages,
     temperature: request.temperature ?? 0.7,
     // Newer OpenAI models renamed the output limit; older ones reject the new
@@ -439,6 +449,7 @@ function openAIBody(
 async function callOpenAIWith(
   request: ChatRequest,
   apiKey: string,
+  model: string,
   useMaxCompletionTokens: boolean,
 ): Promise<Response> {
   const base = (readEnv("OPENAI_BASE_URL") ?? "https://api.openai.com/v1").replace(/\/+$/, "");
@@ -448,7 +459,7 @@ async function callOpenAIWith(
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(openAIBody(request, useMaxCompletionTokens)),
+    body: JSON.stringify(openAIBody(request, model, useMaxCompletionTokens)),
   });
 
   const text = await upstream.text();
@@ -459,9 +470,20 @@ async function callOpenAIWith(
 }
 
 async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Response> {
-  const first = await callOpenAIWith(request, apiKey, false);
-  if (first.status !== 400) return first;
-  return callOpenAIWith(request, apiKey, true);
+  let last: Response | null = null;
+
+  for (const model of openAIModelCandidates(request.model)) {
+    let response = await callOpenAIWith(request, apiKey, model, false);
+    if (response.status === 400) {
+      response = await callOpenAIWith(request, apiKey, model, true);
+    }
+    if (response.ok) return response;
+    if (response.status !== 400 && response.status !== 404) return response;
+    console.warn("OpenAI rejected model", model, response.status);
+    last = response;
+  }
+
+  return last ?? aiNotConfiguredResponse();
 }
 
 /**
