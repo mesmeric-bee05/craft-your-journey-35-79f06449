@@ -44,6 +44,10 @@ export interface MpesaConfig {
   shortcode: string;
   baseUrl: string;
   isSandbox: boolean;
+  /** "env" when the project secrets are used, "vault" for in-app saved keys. */
+  source?: "env" | "vault";
+  transactionType?: "paybill" | "till";
+  tillNumber?: string | null;
 }
 
 /** Returns the M-Pesa credentials or null when the environment is not configured. */
@@ -54,7 +58,54 @@ export function getMpesaConfig(): MpesaConfig | null {
   const shortcode = Deno.env.get("MPESA_SHORTCODE");
   if (!consumerKey || !consumerSecret || !passkey || !shortcode) return null;
   const { isSandbox, baseUrl } = mpesaEnv();
-  return { consumerKey, consumerSecret, passkey, shortcode, baseUrl, isSandbox };
+  return { consumerKey, consumerSecret, passkey, shortcode, baseUrl, isSandbox, source: "env" };
+}
+
+/**
+ * Resolves the M-Pesa credentials, preferring the project secrets and falling
+ * back to the keys an admin saved in the app (encrypted in Supabase Vault).
+ * Returns null when neither source is configured.
+ */
+export async function loadMpesaConfig(): Promise<MpesaConfig | null> {
+  const fromEnv = getMpesaConfig();
+  if (fromEnv) return fromEnv;
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return null;
+
+  try {
+    const res = await fetch(`${url}/rest/v1/rpc/get_mpesa_credentials`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+    });
+    if (!res.ok) return null;
+    const stored = await res.json().catch(() => null);
+    if (
+      !stored?.consumer_key || !stored?.consumer_secret ||
+      !stored?.passkey || !stored?.shortcode
+    ) return null;
+
+    const isSandbox = stored.mode !== "live";
+    return {
+      consumerKey: String(stored.consumer_key),
+      consumerSecret: String(stored.consumer_secret),
+      passkey: String(stored.passkey),
+      shortcode: String(stored.shortcode),
+      baseUrl: isSandbox ? "https://sandbox.safaricom.co.ke" : "https://api.safaricom.co.ke",
+      isSandbox,
+      source: "vault",
+      transactionType: stored.transaction_type === "till" ? "till" : "paybill",
+      tillNumber: stored.till_number ?? null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function normalizeKenyanPhone(phone: string): string {
@@ -104,7 +155,17 @@ export async function stkPush(cfg: MpesaConfig, args: StkPushArgs): Promise<StkP
   const password = btoa(`${cfg.shortcode}${cfg.passkey}${timestamp}`);
   const accessToken = await getMpesaAccessToken(cfg);
   const phone = normalizeKenyanPhone(args.phone);
-  const mode = mpesaTransactionMode();
+  const envMode = mpesaTransactionMode();
+  // Keys saved in the app carry their own payment type, so a Till works even
+  // when the project-wide secrets describe a Paybill.
+  const type = cfg.transactionType === "till"
+    ? "CustomerBuyGoodsOnline"
+    : cfg.transactionType === "paybill"
+      ? "CustomerPayBillOnline"
+      : envMode.type;
+  const partyB = type === "CustomerBuyGoodsOnline"
+    ? (cfg.tillNumber || cfg.shortcode)
+    : cfg.shortcode;
 
   const callBackURL =
     withCallbackToken(Deno.env.get("MPESA_CALLBACK_URL") ?? "") ??
@@ -117,10 +178,10 @@ export async function stkPush(cfg: MpesaConfig, args: StkPushArgs): Promise<StkP
       BusinessShortCode: cfg.shortcode,
       Password: password,
       Timestamp: timestamp,
-      TransactionType: mode.type,
+      TransactionType: type,
       Amount: Math.round(args.amount),
       PartyA: phone,
-      PartyB: mode.partyB(cfg.shortcode),
+      PartyB: partyB,
       PhoneNumber: phone,
       CallBackURL: callBackURL,
       AccountReference: args.reference.slice(0, 12),
