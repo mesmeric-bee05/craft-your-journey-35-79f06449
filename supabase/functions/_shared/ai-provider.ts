@@ -421,13 +421,64 @@ const OPENAI_MODEL_CANDIDATES = [
   "gpt-3.5-turbo",
 ];
 
-function openAIModelCandidates(model?: string): string[] {
+/** Models that cannot answer a chat completion, which the /models list may include. */
+const NON_CHAT_MODEL = /(embed|whisper|tts|audio|image|dall|moderation|rerank|sora|veo|imagen)/i;
+/** Cheap, low-latency chat models, preferred for the short replies this app asks for. */
+const FAST_MODEL = /(mini|flash|lite|small|haiku|turbo|instant|8b|7b)/i;
+
+/**
+ * OpenAI-compatible hosts disagree on model identifiers ("invalid model ID" for
+ * a name another host accepts), so the identifiers are read from the host's own
+ * `/models` endpoint once per isolate and cached. This keeps the app working
+ * when the configured key belongs to a gateway with its own catalogue.
+ */
+let discoveredModels: { cacheKey: string; at: number; models: string[] } | null = null;
+const DISCOVERY_TTL_MS = 10 * 60_000;
+
+async function discoverOpenAIModels(apiKey: string, base: string): Promise<string[]> {
+  const cacheKey = `${base}|${apiKey.slice(-6)}`;
+  if (
+    discoveredModels &&
+    discoveredModels.cacheKey === cacheKey &&
+    Date.now() - discoveredModels.at < DISCOVERY_TTL_MS
+  ) {
+    return discoveredModels.models;
+  }
+
+  try {
+    const response = await fetch(`${base}/models`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) return [];
+
+    const payload = (await response.json()) as { data?: Array<{ id?: string }> };
+    const ids = (payload.data ?? [])
+      .map((entry) => entry?.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0 && !NON_CHAT_MODEL.test(id));
+
+    // Fast chat models first, then the rest, both in a stable order.
+    const ranked = [...ids.filter((id) => FAST_MODEL.test(id)), ...ids.filter((id) => !FAST_MODEL.test(id))];
+    const models = [...new Set(ranked)].slice(0, 8);
+
+    discoveredModels = { cacheKey, at: Date.now(), models };
+    return models;
+  } catch {
+    return [];
+  }
+}
+
+function openAIModelCandidates(model: string | undefined, discovered: string[] = []): string[] {
   const override = readEnv("OPENAI_MODEL");
-  if (override) return [override, ...OPENAI_MODEL_CANDIDATES.filter((m) => m !== override)];
-  const bare = (model ?? "").trim();
-  const isOpenAIModel = /^(gpt-|chatgpt|o1|o3|o4|ft:|openai\/)/i.test(bare);
-  const primary = isOpenAIModel ? bare : OPENAI_MODEL_CANDIDATES[0];
-  return [primary, ...OPENAI_MODEL_CANDIDATES.filter((m) => m !== primary)];
+  if (override) return [override, ...discovered, ...OPENAI_MODEL_CANDIDATES].filter((m, i, all) => all.indexOf(m) === i);
+
+  // Once the host has told us which identifiers it serves, that list is
+  // authoritative; the built-in names are only a last resort.
+  const pool = discovered.length > 0 ? discovered : OPENAI_MODEL_CANDIDATES;
+  const bare = (model ?? "").replace(/^(google|openai)\//, "").trim();
+  const requested = pool.find((m) => m === model || m === bare);
+  const primary = requested ?? pool[0];
+  return [primary, ...pool.filter((m) => m !== primary)];
 }
 
 function openAIBody(
@@ -477,7 +528,10 @@ async function callOpenAIWith(
 async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Response> {
   let last: Response | null = null;
 
-  for (const model of openAIModelCandidates(request.model)) {
+  const base = (readEnv("OPENAI_BASE_URL") ?? "https://api.openai.com/v1").replace(/\/+$/, "");
+  const discovered = await discoverOpenAIModels(apiKey, base);
+
+  for (const model of openAIModelCandidates(request.model, discovered)) {
     let response = await callOpenAIWith(request, apiKey, model, false);
     if (response.status === 400) {
       response = await callOpenAIWith(request, apiKey, model, true);
@@ -508,7 +562,7 @@ export async function createChatCompletion(request: ChatRequest): Promise<Respon
     const response = await callOpenAI(request, openAIKey);
     const canFallBack = Boolean(geminiKey ?? lovableKey);
     if (response.ok || !canFallBack) return response;
-    if (![400, 401, 402, 403, 404, 422, 429, 500, 502, 503, 504, 529].includes(response.status)) return response;
+    if (![400, 401, 402, 403, 404, 422, 429, 500, 502, 503, 529].includes(response.status)) return response;
   }
 
   if (geminiKey) return callGemini(request, geminiKey);
