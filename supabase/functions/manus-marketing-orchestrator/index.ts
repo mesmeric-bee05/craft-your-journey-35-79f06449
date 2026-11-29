@@ -41,7 +41,9 @@ function base64ToBytes(value: string): Uint8Array {
 }
 
 function pemToArrayBuffer(pem: string): ArrayBuffer {
-  const base64 = pem
+  // Secrets are sometimes stored with escaped newlines; normalise before use.
+  const normalised = pem.replace(/\\n/g, "\n");
+  const base64 = normalised
     .replace("-----BEGIN PUBLIC KEY-----", "")
     .replace("-----END PUBLIC KEY-----", "")
     .replace(/\s/g, "");
@@ -299,7 +301,24 @@ serve(async (request) => {
       return response({ ok: true, verification: true });
     }
 
-    if (!(await verifyManusSignature(request, rawBody))) {
+    let signatureValid = false;
+    try {
+      signatureValid = await verifyManusSignature(request, rawBody);
+    } catch (error) {
+      console.error(
+        "Manus signature check failed",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+
+    if (!signatureValid) {
+      const publicKeyPem = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY") ?? "";
+      console.warn("Rejected Manus delivery", {
+        keyConfigured: publicKeyPem.length > 0,
+        keyLength: publicKeyPem.length,
+        keyHasHeader: publicKeyPem.includes("BEGIN PUBLIC KEY"),
+        keyHasEscapedNewlines: publicKeyPem.includes("\\n"),
+      });
       return response({ error: "Invalid webhook signature" }, 401);
     }
 
