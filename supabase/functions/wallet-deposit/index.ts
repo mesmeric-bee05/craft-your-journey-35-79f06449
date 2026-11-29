@@ -19,7 +19,7 @@ import { verifyAuth, createServiceClient, verifyBusinessMembership } from "../_s
 import { rateLimit, DEFAULT_LIMITS } from "../_shared/rate-limiter.ts";
 import { logError, logSecurityEvent, internalError, badRequest } from "../_shared/errors.ts";
 import { parseJsonBody, validateInput } from "../_shared/validators.ts";
-import { getMpesaConfig, normalizeKenyanPhone, stkPush } from "../_shared/mpesa-stk.ts";
+import { loadMpesaConfig, normalizeKenyanPhone, stkPush } from "../_shared/mpesa-stk.ts";
 
 const DepositSchema = z.object({
   amount: z.number().min(1).max(150000),
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const cfg = getMpesaConfig();
+    const cfg = await loadMpesaConfig();
     if (!cfg) {
       return secureResponse(
         JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE", message: "M-Pesa not configured" } }),
