@@ -86,9 +86,11 @@ Tafadhali wasiliana na mtu anayeweza kukusaidia sasa hivi — ni bure na siri:
 
 Uko muhimu. Maisha yako yana thamani kubwa. Tafadhali piga simu sasa — kuna mtu anayengoja kukusaidia. 💛`;
 
+const cors = (corsHeaders ?? {}) as Record<string, string>;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: cors });
   }
 
   try {
@@ -96,7 +98,7 @@ Deno.serve(async (req) => {
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
@@ -110,19 +112,19 @@ Deno.serve(async (req) => {
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
     if (!checkRate(`wellness-${user.id}`, 10, 60_000)) {
       return new Response(JSON.stringify({ error: "Rate limited. Please wait a moment." }), {
         status: 429,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
     const body = await req.json();
-    const { mood, journalText, history, chatMessage } = body;
+    const { mood, journalText, history, chatMessage, entryId: rawEntryId } = body;
 
     // Validate & sanitize chat history: only user/assistant roles, capped length.
     // Prevents system-prompt injection (e.g. attacker sending {role:'system',...} to override Rafiki).
@@ -151,7 +153,7 @@ Deno.serve(async (req) => {
     if (!mood && !journalText && !chatMessage) {
       return new Response(JSON.stringify({ error: "mood, journalText, or chatMessage required" }), {
         status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
@@ -173,7 +175,7 @@ Deno.serve(async (req) => {
         crisisResources: CRISIS_RESOURCES,
       }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
@@ -185,7 +187,7 @@ Deno.serve(async (req) => {
     if (!isAIConfigured()) {
       return new Response(JSON.stringify({ error: "AI service not configured" }), {
         status: 503,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
@@ -209,13 +211,13 @@ Deno.serve(async (req) => {
       if (status === 429) {
         return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
           status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...cors, "Content-Type": "application/json" },
         });
       }
       if (status === 402) {
         return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits." }), {
           status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...cors, "Content-Type": "application/json" },
         });
       }
       console.error("AI API error:", status);
@@ -223,7 +225,7 @@ Deno.serve(async (req) => {
         response: "Rafiki yuko hapa. Pumzika kidogo — pole pole ndio mwendo. Umefanya vizuri kuja hapa leo. 💛"
       }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...cors, "Content-Type": "application/json" },
       });
     }
 
@@ -231,18 +233,34 @@ Deno.serve(async (req) => {
     const message = aiData.choices?.[0]?.message?.content ||
       "Umefanya vizuri kuja hapa. Haraka haraka haina baraka — take it one step at a time. 💛";
 
+    // The advice is written with the service role: the client may only store its
+    // own words, never text it presents as prior assistant guidance.
+    const entryId = typeof rawEntryId === 'string' ? rawEntryId : null;
+    if (entryId) {
+      const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+      if (serviceKey) {
+        const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey);
+        const { error: persistError } = await admin
+          .from('wellness_entries')
+          .update({ ai_response: message })
+          .eq('id', entryId)
+          .eq('user_id', user.id);
+        if (persistError) console.error('[wellness-ai-chat] persist failed', persistError.message);
+      }
+    }
+
     return new Response(JSON.stringify({
       response: message,
       crisisDetected: false,
     }), {
       status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...cors, "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("Wellness AI error:", err);
     return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...cors, "Content-Type": "application/json" },
     });
   }
 });
