@@ -60,11 +60,11 @@ export function MoodTracker() {
     })();
   }, [user?.id]);
 
-  const fetchAiResponse = useCallback(async (moodKey: string) => {
+  const fetchAiResponse = useCallback(async (moodKey: string, entryId: string | null = null) => {
     setAiLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('wellness-ai-chat', {
-        body: { mood: moodKey },
+        body: { mood: moodKey, entryId },
       });
       if (!error && data?.response) {
         setAiResponse(data.response);
@@ -82,18 +82,21 @@ export function MoodTracker() {
     if (!user?.id) return;
     setTodayMood(moodKey);
 
-    // Get AI response
-    const aiMsg = await fetchAiResponse(moodKey);
+    // Save first, then ask for advice: the reply is stored by the function with
+    // the service role, so it can never be forged from the client.
+    const { data: savedEntry } = await supabase
+      .from('wellness_entries' as any)
+      .insert({
+        user_id: user.id,
+        business_id: business?.id || null,
+        entry_type: 'mood',
+        mood: moodKey,
+        mood_value: value,
+      } as any)
+      .select('id')
+      .single();
 
-    // Save to DB
-    await supabase.from('wellness_entries' as any).insert({
-      user_id: user.id,
-      business_id: business?.id || null,
-      entry_type: 'mood',
-      mood: moodKey,
-      mood_value: value,
-      ai_response: aiMsg || null,
-    } as any);
+    const aiMsg = await fetchAiResponse(moodKey, (savedEntry as any)?.id ?? null);
 
     // Update local state
     const today = format(new Date(), 'yyyy-MM-dd');

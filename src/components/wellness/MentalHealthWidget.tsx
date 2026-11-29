@@ -52,23 +52,28 @@ export function MentalHealthWidget() {
     if (!journalText.trim() || !user?.id) return;
     setSaving(true);
 
+    // The entry is saved first; the reply is written back by the function itself,
+    // so the client never supplies text that claims to be assistant guidance.
+    const { data: savedEntry } = await supabase
+      .from('wellness_entries' as any)
+      .insert({
+        user_id: user.id,
+        business_id: business?.id || null,
+        entry_type: 'journal',
+        content: journalText.trim(),
+      } as any)
+      .select('id')
+      .single();
+
     let aiMsg: string | null = null;
     try {
       const { data } = await supabase.functions.invoke('wellness-ai-chat', {
-        body: { journalText: journalText.trim() },
+        body: { journalText: journalText.trim(), entryId: (savedEntry as any)?.id ?? null },
       });
       if (data?.response) aiMsg = data.response;
     } catch {
       // best-effort AI
     }
-
-    await supabase.from('wellness_entries' as any).insert({
-      user_id: user.id,
-      business_id: business?.id || null,
-      entry_type: 'journal',
-      content: journalText.trim(),
-      ai_response: aiMsg,
-    } as any);
 
     const entry = { date: new Date().toISOString(), text: journalText.trim(), ai_response: aiMsg || undefined };
     setEntries(prev => [entry, ...prev].slice(0, 50));
