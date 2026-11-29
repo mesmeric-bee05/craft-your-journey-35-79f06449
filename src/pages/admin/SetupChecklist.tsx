@@ -35,7 +35,7 @@ type Step = { id: string; title: string; why: string; items: React.ReactNode[]; 
 type MpesaStatus = {
   configured: boolean; mode: "test" | "live"; payment_type: "paybill" | "till";
   callback_token_set: boolean; receiver_last3: string | null;
-  credentials_accepted: boolean | null; checked_at: string;
+  credentials_accepted: boolean | null; checked_at: string; source?: "env" | "vault" | null;
 };
 
 function MpesaCheck() {
@@ -73,45 +73,96 @@ function MpesaCheck() {
 
 type LiveCheck = { ready: boolean; shortcode_is_real: boolean; passkey_looks_valid: boolean; live_credentials_accepted: boolean; shortcode_last3: string };
 function LiveKeyCheck() {
-  const [f, setF] = useState({ consumer_key: "", consumer_secret: "", passkey: "", shortcode: "" });
-  const [loading, setLoading] = useState(false);
+  const empty = { consumer_key: "", consumer_secret: "", passkey: "", shortcode: "", till_number: "" };
+  const [f, setF] = useState({ ...empty });
+  const [mode, setMode] = useState<"live" | "test">("live");
+  const [payType, setPayType] = useState<"paybill" | "till">("paybill");
+  const [loading, setLoading] = useState<"check" | "save" | null>(null);
   const [r, setR] = useState<LiveCheck | null>(null);
-  const run = async () => {
-    setLoading(true); setR(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  const complete = f.consumer_key.trim() && f.consumer_secret.trim() && f.passkey.trim() && f.shortcode.trim()
+    && (payType === "paybill" || f.till_number.trim());
+
+  const check = async () => {
+    setLoading("check"); setR(null); setSaved(null);
     const { data, error } = await supabase.functions.invoke<LiveCheck>("mpesa-validate-credentials", { body: f });
-    setLoading(false);
-    // Clear typed values right away; they are never stored by the app.
-    setF({ consumer_key: "", consumer_secret: "", passkey: "", shortcode: "" });
+    setLoading(null);
     if (error || !data) { toast.error("Check failed. Admins only, up to 10 checks an hour."); return; }
     setR(data);
   };
+
+  const save = async () => {
+    setLoading("save");
+    const { data, error } = await supabase.functions.invoke<{ saved: boolean; error?: string; shortcode_last3?: string }>(
+      "mpesa-save-credentials",
+      { body: { ...f, mode, transaction_type: payType, till_number: payType === "till" ? f.till_number : undefined } },
+    );
+    setLoading(null);
+    if (error || !data?.saved) {
+      const msg = (data as { error?: string } | null)?.error ?? "Could not save the keys. Admins only, up to 10 saves an hour.";
+      toast.error(msg);
+      return;
+    }
+    setSaved(`${data.shortcode_last3 ? `…${data.shortcode_last3}` : "your number"}`);
+    setF({ ...empty });
+    setR(null);
+    toast.success("M-Pesa keys saved. Deposit from the Till page to test them.");
+  };
+
   const field = (k: keyof typeof f, label: string) => (
     <label className="block space-y-1 text-xs">
       <span className="text-muted-foreground">{label}</span>
-      <Input type={k === "shortcode" ? "text" : "password"} autoComplete="off" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+      <Input type={k === "shortcode" || k === "till_number" ? "text" : "password"} autoComplete="off" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
     </label>
   );
+
   return (
-    <div className="mt-3 space-y-2 rounded-md border border-border/60 p-3 text-sm">
-      <p className="font-medium">Test my live Safaricom keys</p>
-      <p className="text-xs text-muted-foreground">Admins only. Asks Safaricom if live keys work, never charges, and never saves what you type. Saving is done in the secure form we send you in chat.</p>
+    <div className="mt-3 space-y-3 rounded-md border border-border/60 p-3 text-sm">
+      <p className="font-medium">Save my Safaricom keys</p>
+      <p className="text-xs text-muted-foreground">
+        Admins only. Keys are checked with Safaricom first, then stored encrypted on the server. They are never shown again, never logged, and never sent to another browser.
+      </p>
       <div className="grid gap-2 sm:grid-cols-2">
-        {field("consumer_key", "Live consumer key")}
-        {field("consumer_secret", "Live consumer secret")}
-        {field("passkey", "Live passkey")}
-        {field("shortcode", "Your Paybill number")}
+        <label className="block space-y-1 text-xs">
+          <span className="text-muted-foreground">Mode</span>
+          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={mode} onChange={(e) => setMode(e.target.value as "live" | "test")}>
+            <option value="live">Live — real money</option>
+            <option value="test">Safaricom practice (no money)</option>
+          </select>
+        </label>
+        <label className="block space-y-1 text-xs">
+          <span className="text-muted-foreground">Payment type</span>
+          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={payType} onChange={(e) => setPayType(e.target.value as "paybill" | "till")}>
+            <option value="paybill">Paybill</option>
+            <option value="till">Till (Buy Goods)</option>
+          </select>
+        </label>
+        {field("consumer_key", "Consumer key")}
+        {field("consumer_secret", "Consumer secret")}
+        {field("passkey", "Passkey")}
+        {field("shortcode", payType === "paybill" ? "Paybill number" : "Store number")}
+        {payType === "till" && field("till_number", "Till number")}
       </div>
-      <Button size="sm" onClick={run} disabled={loading || Object.values(f).some((v) => !v.trim())}>
-        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Test live keys
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={check} disabled={!!loading || !complete}>
+          {loading === "check" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Check with Safaricom
+        </Button>
+        <Button size="sm" onClick={save} disabled={!!loading || !complete || !r?.live_credentials_accepted}>
+          {loading === "save" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save these keys
+        </Button>
+      </div>
       {r && (
         <ul className="space-y-1 text-xs">
           <li>Real Paybill (not practice): <b>{r.shortcode_is_real ? "yes" : "no"}</b> · ending {r.shortcode_last3}</li>
           <li>Passkey format looks right: <b>{r.passkey_looks_valid ? "yes" : "no"}</b></li>
-          <li>Safaricom accepts live keys: <b>{r.live_credentials_accepted ? "yes" : "no"}</b></li>
-          <li className={r.ready ? "text-primary" : "text-destructive"}>{r.ready ? "Ready. Tell us in chat and we'll open the secure save form." : "Not ready. Check the values from your Safaricom Daraja live app."}</li>
+          <li>Safaricom accepts the keys: <b>{r.live_credentials_accepted ? "yes" : "no"}</b></li>
+          <li className={r.live_credentials_accepted ? "text-primary" : "text-destructive"}>
+            {r.live_credentials_accepted ? "Checked. You can save these keys now." : "Not ready. Check the values from your Safaricom Daraja app."}
+          </li>
         </ul>
       )}
+      {saved && <p className="text-xs text-primary">Saved for {saved}. Keys are encrypted at rest.</p>}
     </div>
   );
 }
