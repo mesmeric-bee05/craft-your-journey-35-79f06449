@@ -39,6 +39,8 @@ const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const FLASH_MODELS = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest"];
 const LITE_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"];
 const DEFAULT_GEMINI_MODEL = FLASH_MODELS[0];
+/** Upper bound for one provider round trip, so a screen never waits for minutes. */
+const OPENAI_TIMEOUT_MS = 25_000;
 
 /**
  * Call sites still name the familiar Gemini 2.5 models; map those legacy names
@@ -460,6 +462,9 @@ async function callOpenAIWith(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(openAIBody(request, model, useMaxCompletionTokens)),
+    // A slow or wedged upstream must not leave a screen spinning: the call is
+    // abandoned in time for the caller to report a clear provider error.
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
   });
 
   const text = await upstream.text();
@@ -503,7 +508,7 @@ export async function createChatCompletion(request: ChatRequest): Promise<Respon
     const response = await callOpenAI(request, openAIKey);
     const canFallBack = Boolean(geminiKey ?? lovableKey);
     if (response.ok || !canFallBack) return response;
-    if (![400, 401, 402, 403, 404, 422, 429, 500, 502, 503, 529].includes(response.status)) return response;
+    if (![400, 401, 402, 403, 404, 422, 429, 500, 502, 503, 504, 529].includes(response.status)) return response;
   }
 
   if (geminiKey) return callGemini(request, geminiKey);
