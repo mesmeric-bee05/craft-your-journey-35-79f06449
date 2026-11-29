@@ -2,9 +2,13 @@
  * Provider-agnostic chat-completion adapter for the edge functions.
  *
  * Provider preference:
- *   1. Gemini      — GEMINI_API_KEY (or GOOGLE_AI_API_KEY / GOOGLE_GENERATIVE_AI_API_KEY)
- *   2. Lovable AI  — LOVABLE_API_KEY (existing behaviour, kept as a fallback)
- *   3. OpenAI-API  — OPENAI_API_KEY, optionally OPENAI_BASE_URL for compatible hosts
+ *   1. OpenAI-compatible — OPENAI_API_KEY (optionally OPENAI_BASE_URL for compatible hosts)
+ *   2. Gemini            — GEMINI_API_KEY (or GOOGLE_AI_API_KEY / GOOGLE_GENERATIVE_AI_API_KEY)
+ *   3. Lovable AI        — LOVABLE_API_KEY (existing behaviour, kept as a fallback)
+ *
+ * A paid OpenAI key answers in a second or two, while Google's free tier can
+ * queue a request for over a minute, so the paid provider goes first and Gemini
+ * is used when it fails or is not configured.
  *
  * Call sites keep the shape they already parse: this returns an OpenAI-style
  * Response (`choices[0].message.content` / `.tool_calls`), so switching provider
@@ -27,7 +31,6 @@ export type ChatRequest = {
 
 const LOVABLE_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-
 /**
  * Model pools. Google retires models for new API keys and individual models
  * return 503 when busy, so each request carries an ordered list of acceptable
@@ -80,10 +83,10 @@ export function isAIConfigured(): boolean {
 }
 
 /** The provider that will be used, for logging and diagnostics. */
-export function activeAIProvider(): "gemini" | "lovable" | "openai" | "none" {
+export function activeAIProvider(): "openai" | "gemini" | "lovable" | "none" {
+  if (getOpenAIKey()) return "openai";
   if (getGeminiKey()) return "gemini";
   if (getLovableKey()) return "lovable";
-  if (getOpenAIKey()) return "openai";
   return "none";
 }
 
@@ -223,7 +226,7 @@ function buildGeminiBody(
       temperature: request.temperature ?? 0.7,
       // Gemini 3.x models spend output tokens on internal reasoning, which left
       // short-form answers (captions, replies) empty. These tasks need no
-      // reasoning budget, so it is switched off where the model allows it.
+      // reasoning budget, so it is switched off.
       ...(options.includeThinkingConfig === false ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
     },
   };
@@ -434,14 +437,23 @@ async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Respons
  * with `AI_NOT_CONFIGURED`, so screens can explain the problem precisely.
  */
 export async function createChatCompletion(request: ChatRequest): Promise<Response> {
+  const openAIKey = getOpenAIKey();
   const geminiKey = getGeminiKey();
+  const lovableKey = getLovableKey();
+
+  // Paid provider first: it is fast and its quota is dedicated to this project.
+  // Auth, quota and outage statuses fall through to the next configured
+  // provider so a bad or exhausted key cannot take the screens offline.
+  if (openAIKey) {
+    const response = await callOpenAI(request, openAIKey);
+    const canFallBack = Boolean(geminiKey ?? lovableKey);
+    if (response.ok || !canFallBack) return response;
+    if (![401, 402, 403, 429, 500, 502, 503, 529].includes(response.status)) return response;
+  }
+
   if (geminiKey) return callGemini(request, geminiKey);
 
-  const lovableKey = getLovableKey();
   if (lovableKey) return callLovable(request, lovableKey);
-
-  const openAIKey = getOpenAIKey();
-  if (openAIKey) return callOpenAI(request, openAIKey);
 
   return aiNotConfiguredResponse();
 }
