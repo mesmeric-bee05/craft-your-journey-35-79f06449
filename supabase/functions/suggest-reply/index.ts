@@ -22,7 +22,6 @@ import { logError, logSecurityEvent, internalError } from "../_shared/errors.ts"
 import { getCorsHeaders, secureResponse } from "../_shared/security-headers.ts";
 import { createChatCompletion } from "../_shared/ai-provider.ts";
 
-
 serve(async (req) => {
   const corsHeaders = getCorsHeaders('*', req.headers.get('Origin'));
 
@@ -96,7 +95,7 @@ Return the suggestions as a JSON array of strings, nothing else.`;
 
     if (!response.ok) {
       const errorData = await response.text();
-      logError('AI provider error', new Error(errorData), { status: response.status });
+      logError('AI provider error', new Error(errorData.slice(0, 500)), { status: response.status });
       throw new Error(`AI provider error: ${response.status}`);
     }
 
