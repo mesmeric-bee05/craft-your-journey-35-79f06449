@@ -406,6 +406,19 @@ async function callLovable(request: ChatRequest, apiKey: string): Promise<Respon
   });
 }
 
+/**
+ * Call sites name Gemini models (`google/gemini-2.5-flash-lite`); OpenAI rejects
+ * those outright. Anything that is not an OpenAI model name is sent as the
+ * configured default instead, so the paid provider is actually usable.
+ */
+function openAIModelName(model?: string): string {
+  const override = readEnv("OPENAI_MODEL");
+  if (override) return override;
+  const bare = (model ?? "").trim();
+  const isOpenAIModel = /^(gpt-|chatgpt|o1|o3|o4|ft:)/i.test(bare);
+  return isOpenAIModel ? bare : "gpt-4o-mini";
+}
+
 async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Response> {
   const base = (readEnv("OPENAI_BASE_URL") ?? "https://api.openai.com/v1").replace(/\/+$/, "");
   const upstream = await fetch(`${base}/chat/completions`, {
@@ -415,7 +428,7 @@ async function callOpenAI(request: ChatRequest, apiKey: string): Promise<Respons
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: request.model ?? "gpt-4o-mini",
+      model: openAIModelName(request.model),
       messages: request.messages,
       max_tokens: request.max_tokens ?? 800,
       temperature: request.temperature ?? 0.7,
@@ -448,7 +461,7 @@ export async function createChatCompletion(request: ChatRequest): Promise<Respon
     const response = await callOpenAI(request, openAIKey);
     const canFallBack = Boolean(geminiKey ?? lovableKey);
     if (response.ok || !canFallBack) return response;
-    if (![401, 402, 403, 429, 500, 502, 503, 529].includes(response.status)) return response;
+    if (![401, 402, 403, 404, 429, 500, 502, 503, 529].includes(response.status)) return response;
   }
 
   if (geminiKey) return callGemini(request, geminiKey);
