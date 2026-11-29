@@ -4,7 +4,7 @@ import { useBusiness } from '@/hooks/useBusiness';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { logger } from '@/lib/logger';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database, TablesUpdate } from '@/integrations/supabase/types';
 
 type ScheduledPost = Database['public']['Tables']['scheduled_posts']['Row'];
 type PostStatus = Database['public']['Enums']['post_status'];
@@ -163,7 +163,7 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
 
   const updatePost = async (id: string, data: UpdatePostData): Promise<boolean> => {
     try {
-      const updateData: Record<string, unknown> = {};
+      const updateData: TablesUpdate<'scheduled_posts'> = {};
       
       if (data.content !== undefined) updateData.content = data.content;
       if (data.scheduledFor !== undefined) updateData.scheduled_for = data.scheduledFor.toISOString();
@@ -171,7 +171,9 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
       if (data.hashtags !== undefined) updateData.hashtags = data.hashtags;
       if (data.mentions !== undefined) updateData.mentions = data.mentions;
       if (data.status !== undefined) updateData.status = data.status;
-      if (data.platformSettings !== undefined) updateData.platform_settings = data.platformSettings;
+      if (data.platformSettings !== undefined) {
+        updateData.platform_settings = data.platformSettings as unknown as Database['public']['Tables']['scheduled_posts']['Row']['platform_settings'];
+      }
 
       const { error: updateError } = await supabase
         .from('scheduled_posts')

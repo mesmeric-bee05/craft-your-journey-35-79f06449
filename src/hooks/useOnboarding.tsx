@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -148,7 +149,7 @@ export function useOnboarding() {
 
     setLoading(true);
     try {
-      const updateData: Record<string, any> = {
+      const updateData: TablesUpdate<'businesses'> = {
         logo_url: state.brandingDetails.logoUrl,
         cover_image_url: state.brandingDetails.coverImageUrl,
         settings: {
@@ -199,7 +200,7 @@ export function useOnboarding() {
       }
 
       // Complete onboarding
-      const completeData: Record<string, any> = {
+      const completeData: TablesUpdate<'businesses'> = {
         onboarding_step: 3,
         onboarding_completed: true,
       };
