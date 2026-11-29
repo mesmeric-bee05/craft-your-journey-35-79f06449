@@ -48,8 +48,8 @@ export function useMFA() {
       
       setState({
         factors: factorsData?.totp || [],
-        currentLevel: aalData?.currentLevel || null,
-        nextLevel: aalData?.nextLevel || null,
+        currentLevel: (aalData?.currentLevel ?? null) as AssuranceLevel,
+        nextLevel: (aalData?.nextLevel ?? null) as AssuranceLevel,
         isEnrolled: verifiedFactors.length > 0,
         isVerified: aalData?.currentLevel === aalData?.nextLevel,
         loading: false,

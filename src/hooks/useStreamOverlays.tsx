@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 
 export interface OverlayPosition {
   x: number;
@@ -185,7 +186,7 @@ export function useStreamOverlays({ streamId }: UseStreamOverlaysProps = {}) {
     updates: Partial<Pick<StreamOverlay, 'name' | 'content' | 'position' | 'size' | 'is_visible' | 'z_index'>>
   ) => {
     try {
-      const dbUpdates: Record<string, any> = {
+      const dbUpdates: TablesUpdate<'stream_overlays'> = {
         updated_at: new Date().toISOString(),
       };
       
