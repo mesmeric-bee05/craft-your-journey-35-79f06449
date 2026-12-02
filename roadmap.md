@@ -19,6 +19,7 @@
 - Full system test sweep: marketing content generation, voice assistant quality, all pages/buttons.
 
 ## Done
+- Fixed the seven selected security findings: automation-only alerts, scoped SLA reads, protected bundle scores, owner/admin Telegram setup, verified invitation reads, and pending-only application inserts. Six regression tests passed; signed-in denial checks passed. Own-business success checks require a business fixture.
 - Both payment-prompt paths now follow one live/test switch; Paybill confirmed; admin "Check my M-Pesa keys" button on Setup checklist.
 - Live link pointed at the wrong backend (settings file not saved with project); fixed.
 - Telegram/M-Pesa criticals and verified-badge/CSV warnings fixed; tab bars fit phones; Setup Checklist page in admin menu.

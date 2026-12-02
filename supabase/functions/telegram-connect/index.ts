@@ -1,5 +1,5 @@
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
-import { verifyAuth, verifyBusinessMembership, createServiceClient } from "../_shared/auth.ts";
+import { verifyAuth, createServiceClient } from "../_shared/auth.ts";
 import { getCorsHeaders, secureResponse } from "../_shared/security-headers.ts";
 import { badRequest, internalError, logError, logSecurityEvent } from "../_shared/errors.ts";
 import { parseJsonBody, validateInput, uuidSchema } from "../_shared/validators.ts";
@@ -29,13 +29,20 @@ Deno.serve(async (req) => {
 
   try {
     const auth = await verifyAuth(req, corsHeaders);
-    if (auth.error || !auth.user || !auth.supabase) return auth.error!;
+    if (auth.error) return auth.error;
+    if (!auth.user || !auth.supabase) return internalError(corsHeaders);
 
     const parsed = await parseJsonBody(req, corsHeaders);
     if (parsed.error) return parsed.error;
     const input = validateInput(InputSchema, parsed.data, corsHeaders);
-    if (!input.success || !input.data) return input.error!;
-    if (!(await verifyBusinessMembership(auth.supabase, auth.user.id, input.data.business_id))) {
+    if (!input.success) return input.error ?? badRequest("Invalid input", corsHeaders);
+    if (!input.data) return badRequest("Invalid input", corsHeaders);
+    const { data: owner, error: ownerError } = await auth.supabase
+      .from("businesses").select("id")
+      .eq("id", input.data.business_id).eq("owner_id", auth.user.id).maybeSingle();
+    const { data: admin, error: adminError } = await auth.supabase
+      .rpc("is_admin", { _user_id: auth.user.id });
+    if ((ownerError || !owner) && (adminError || admin !== true)) {
       return new Response(JSON.stringify({ error: { code: "FORBIDDEN", message: "Business access denied" } }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
