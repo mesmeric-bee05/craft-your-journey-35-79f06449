@@ -126,19 +126,47 @@ serve(async (req) => {
       systemPrompt += ` ${PLATFORM_INSTRUCTIONS[platform] ?? 'Optimize for the selected platform.'}`;
     }
 
-    const response = await createChatCompletion({
-      model: 'google/gemini-2.5-flash',
+    const request = {
+      // The lite model answers these short marketing texts noticeably faster and is
+      // far less likely to be busy than the full flash model; the provider adapter
+      // still falls back to the larger models when the lite pool is unavailable.
+      model: 'google/gemini-2.5-flash-lite',
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt }
-      ],
-      max_tokens: 1000,
+      ] as { role: 'system' | 'user'; content: string }[],
+      // Long-form copy needs room; everything else is short, and a smaller budget
+      // is returned by the model sooner, so screens stop waiting.
+      max_tokens: contentType === 'blog' ? 1200 : 600,
       temperature: 0.7,
-    });
+    };
+
+    let response = await createChatCompletion(request);
+
+    // Google answers "high demand" (503) and quota (429) in short spikes that
+    // clear within a second; one retry keeps a caption from failing outright.
+    if (!response.ok && (response.status === 429 || response.status === 503)) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      response = await createChatCompletion(request);
+    }
 
     if (!response.ok) {
       const errorData = await response.text();
       logError('AI provider error', new Error(errorData.slice(0, 500)), { status: response.status });
+      // Busy or rate-limited is temporary, not a broken request: say so instead of
+      // showing the user a generic "something went wrong".
+      if (response.status === 429 || response.status === 503) {
+        return secureResponse(
+          JSON.stringify({
+            error: {
+              code: 'AI_BUSY',
+              message: 'The writing service is busy right now. Please try again in a few seconds.',
+            },
+          }),
+          503,
+          { ...corsHeaders, ...rateLimitResult.headers },
+        );
+      }
       throw new Error(`AI provider error: ${response.status}`);
     }
 
