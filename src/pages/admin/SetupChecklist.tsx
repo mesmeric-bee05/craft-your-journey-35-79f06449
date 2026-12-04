@@ -80,6 +80,7 @@ function LiveKeyCheck() {
   const [loading, setLoading] = useState<"check" | "save" | null>(null);
   const [r, setR] = useState<LiveCheck | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const invalidateCheck = () => { setR(null); setSaved(null); };
 
   const complete = f.consumer_key.trim() && f.consumer_secret.trim() && f.passkey.trim() && f.shortcode.trim()
     && (payType === "paybill" || f.till_number.trim());
@@ -113,7 +114,7 @@ function LiveKeyCheck() {
   const field = (k: keyof typeof f, label: string) => (
     <label className="block space-y-1 text-xs">
       <span className="text-muted-foreground">{label}</span>
-      <Input type={k === "shortcode" || k === "till_number" ? "text" : "password"} autoComplete="off" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+      <Input type={k === "shortcode" || k === "till_number" ? "text" : "password"} autoComplete="off" disabled={!!loading} value={f[k]} onChange={(e) => { setF({ ...f, [k]: e.target.value }); invalidateCheck(); }} />
     </label>
   );
 
@@ -126,14 +127,14 @@ function LiveKeyCheck() {
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="block space-y-1 text-xs">
           <span className="text-muted-foreground">Mode</span>
-          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={mode} onChange={(e) => setMode(e.target.value as "live" | "test")}>
+          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" disabled={!!loading} value={mode} onChange={(e) => { setMode(e.target.value as "live" | "test"); invalidateCheck(); }}>
             <option value="live">Live — real money</option>
             <option value="test">Safaricom practice (no money)</option>
           </select>
         </label>
         <label className="block space-y-1 text-xs">
           <span className="text-muted-foreground">Payment type</span>
-          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={payType} onChange={(e) => setPayType(e.target.value as "paybill" | "till")}>
+          <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" disabled={!!loading} value={payType} onChange={(e) => { setPayType(e.target.value as "paybill" | "till"); invalidateCheck(); }}>
             <option value="paybill">Paybill</option>
             <option value="till">Till (Buy Goods)</option>
           </select>
@@ -148,7 +149,7 @@ function LiveKeyCheck() {
         <Button size="sm" variant="outline" onClick={check} disabled={!!loading || !complete}>
           {loading === "check" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Check with Safaricom
         </Button>
-        <Button size="sm" onClick={save} disabled={!!loading || !complete || !r?.live_credentials_accepted}>
+        <Button size="sm" onClick={save} disabled={!!loading || !complete || !r?.ready || mode !== "live"}>
           {loading === "save" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save these keys
         </Button>
       </div>
@@ -170,6 +171,7 @@ function LiveKeyCheck() {
 function VerifyBusinesses() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
+  const [pending, setPending] = useState<Set<string>>(new Set());
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-verify-businesses"],
     staleTime: 30_000,
@@ -180,16 +182,27 @@ function VerifyBusinesses() {
     },
   });
   const set = async (id: string, v: boolean) => {
+    if (pending.has(id)) return;
+    setPending((previous) => new Set(previous).add(id));
     // The badge is written through an admin-only database function; the app can
     // no longer set businesses.is_verified directly, so this keeps the switch
     // working for admins while a non-admin is refused in the database.
-    const { error } = await supabase.rpc("admin_set_business_verified", {
-      _business_id: id,
-      _verified: v,
-    });
-    if (error) { toast.error("Only admins can change the verified badge."); return; }
-    toast.success(v ? "Business verified" : "Badge removed");
-    qc.invalidateQueries({ queryKey: ["admin-verify-businesses"] });
+    try {
+      const { error } = await supabase.rpc("admin_set_business_verified", {
+        _business_id: id,
+        _verified: v,
+      });
+      if (error) throw error;
+      const { data: saved, error: readError } = await supabase.from("businesses")
+        .select("is_verified").eq("id", id).single();
+      if (readError || saved.is_verified !== v) throw new Error("Badge change could not be confirmed");
+      await qc.invalidateQueries({ queryKey: ["admin-verify-businesses"] });
+      toast.success(v ? "Business verified" : "Badge removed");
+    } catch {
+      toast.error("Couldn't save and confirm the badge. Check admin access and try again.");
+    } finally {
+      setPending((previous) => { const next = new Set(previous); next.delete(id); return next; });
+    }
   };
   const rows = (data ?? []).filter((b) => b.name?.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -207,7 +220,7 @@ function VerifyBusinesses() {
           {rows.map((b) => (
             <li key={b.id} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="truncate">{b.name}</span>
-              <Switch checked={!!b.is_verified} onCheckedChange={(v) => set(b.id, v)} aria-label={`Verified badge for ${b.name}`} />
+              <Switch checked={!!b.is_verified} disabled={pending.has(b.id)} onCheckedChange={(v) => set(b.id, v)} aria-label={`Verified badge for ${b.name}`} />
             </li>
           ))}
         </ul>

@@ -78,6 +78,13 @@
       "when": 1796233153915,
       "tag": "0010_selected_security_access_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796362855235,
+      "tag": "0011_close_anonymous_repayment_and_unverified_income",
+      "breakpoints": true
     }
   ]
 }
