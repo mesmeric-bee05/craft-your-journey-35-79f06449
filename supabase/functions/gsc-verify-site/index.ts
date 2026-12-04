@@ -71,8 +71,8 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     const message = String((e as Error)?.message ?? e);
-    // Missing or invalid connector credentials are a configuration state, not a server fault.
-    if (/is not configured|not configured \(link|not valid json|missing client_email|rejected the service-account/i.test(message)) {
+    // Missing or invalid credentials are a configuration state, not a server fault.
+    if (/not configured|not valid json|missing client_email|rejected the service-account/i.test(message)) {
       return json(503, {
         error: "not_configured",
         message:
