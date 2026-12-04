@@ -1,0 +1,1 @@
+  return Deno.env.get("APP_BASE_URL") ?? "https://craft-your-journey-ecru.vercel.app";
