@@ -1,0 +1,1 @@
+$(cat /workspace/chats/4589b860e11b06f386b9f193/repo-main/supabase/migrations/20261204090000_security_hardening_round5.sql)
