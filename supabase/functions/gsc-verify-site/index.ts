@@ -71,12 +71,12 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     const message = String((e as Error)?.message ?? e);
-    // Missing connector credentials are a configuration state, not a server fault.
-    if (/is not configured|not configured \(link/i.test(message)) {
+    // Missing or invalid connector credentials are a configuration state, not a server fault.
+    if (/is not configured|not configured \(link|not valid json|missing client_email|rejected the service-account/i.test(message)) {
       return json(503, {
         error: "not_configured",
         message:
-          "Search Console is not connected yet. Add GOOGLE_SEARCH_CONSOLE_API_KEY and LOVABLE_API_KEY as function secrets, then retry.",
+          "Search Console is not connected yet. Add GOOGLE_SERVICE_ACCOUNT_JSON (the service-account key file) as a function secret, add its client_email as an owner of the property, then retry.",
         detail: message,
       });
     }
