@@ -70,6 +70,16 @@ Deno.serve(async (req) => {
       verifications: verResources.body,
     });
   } catch (e) {
-    return json(500, { error: String((e as Error).message ?? e) });
+    const message = String((e as Error)?.message ?? e);
+    // Missing connector credentials are a configuration state, not a server fault.
+    if (/is not configured|not configured \(link/i.test(message)) {
+      return json(503, {
+        error: "not_configured",
+        message:
+          "Search Console is not connected yet. Add GOOGLE_SEARCH_CONSOLE_API_KEY and LOVABLE_API_KEY as function secrets, then retry.",
+        detail: message,
+      });
+    }
+    return json(500, { error: "gsc_request_failed", message });
   }
 });
