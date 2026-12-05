@@ -7,15 +7,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Check, Copy, ShieldCheck, RefreshCw, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { SUPABASE_PROJECT_ID, SUPABASE_URL } from "@/lib/supabaseConfig";
 
 const APP_NAME = "SmartReach AI";
 
 function getMcpUrl(): string {
-  const configured = import.meta.env.VITE_SUPABASE_URL as string;
-  const url = new URL(configured);
+  const url = new URL(SUPABASE_URL);
   const legacy = url.hostname.endsWith(".lovable.cloud") && !url.hostname.startsWith("c--");
   const base = legacy
-    ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
+    ? `https://${SUPABASE_PROJECT_ID}.supabase.co`
     : url.toString().replace(/\/+$/, "");
   return `${base}/functions/v1/mcp`;
 }

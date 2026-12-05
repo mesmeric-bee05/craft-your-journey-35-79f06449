@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { SUPABASE_PROJECT_ID, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabaseConfig";
 import { toast } from "sonner";
 
 const VERCEL = "https://craft-your-journey-ecru.vercel.app";
@@ -241,9 +242,9 @@ const steps: Step[] = [
     ],
     extra: (
       <div className="space-y-2">
-        <CopyLine label="VITE_SUPABASE_URL" value={import.meta.env.VITE_SUPABASE_URL ?? ""} />
-        <CopyLine label="VITE_SUPABASE_PUBLISHABLE_KEY" value={import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ""} />
-        <CopyLine label="VITE_SUPABASE_PROJECT_ID" value={import.meta.env.VITE_SUPABASE_PROJECT_ID ?? ""} />
+        <CopyLine label="VITE_SUPABASE_URL" value={SUPABASE_URL} />
+        <CopyLine label="VITE_SUPABASE_PUBLISHABLE_KEY" value={SUPABASE_PUBLISHABLE_KEY} />
+        <CopyLine label="VITE_SUPABASE_PROJECT_ID" value={SUPABASE_PROJECT_ID} />
       </div>
     ),
   },

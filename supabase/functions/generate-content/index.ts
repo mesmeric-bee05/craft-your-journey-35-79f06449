@@ -102,7 +102,7 @@ serve(async (req) => {
       humorous: 'Use a light, humorous tone that stays respectful.',
       urgent: 'Use an urgent, action-driving tone.',
     };
-    systemPrompt += ` ${TONE_INSTRUCTIONS[tone] ?? TONE_INSTRUCTIONS.professional}`;
+    systemPrompt += ` ${TONE_INSTRUCTIONS[tone ?? 'professional'] ?? TONE_INSTRUCTIONS.professional}`;
 
     // Add language instructions
     if (language === 'sw') {
