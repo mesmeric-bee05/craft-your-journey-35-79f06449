@@ -23,7 +23,7 @@ import { rateLimit, DEFAULT_LIMITS } from "../_shared/rate-limiter.ts";
 import { logError, logSecurityEvent, internalError, badRequest } from "../_shared/errors.ts";
 import { parseJsonBody, validateInput } from "../_shared/validators.ts";
 import { callbackUrlFor, withCallbackToken } from "../_shared/callback-auth.ts";
-import { mpesaEnv, mpesaTransactionMode } from "../_shared/mpesa-stk.ts";
+import { loadMpesaConfig } from "../_shared/mpesa-stk.ts";
 
 const STKPushSchema = z.object({
   businessId: z.string().uuid(),
@@ -56,8 +56,7 @@ function getTimestamp(): string {
   return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
 }
 
-async function getAccessToken(consumerKey: string, consumerSecret: string, sandbox: boolean = true): Promise<string> {
-  const baseUrl = sandbox ? 'https://sandbox.safaricom.co.ke' : 'https://api.safaricom.co.ke';
+async function getAccessToken(consumerKey: string, consumerSecret: string, baseUrl: string): Promise<string> {
   const auth = btoa(`${consumerKey}:${consumerSecret}`);
   const response = await fetch(`${baseUrl}/oauth/v1/generate?grant_type=client_credentials`, {
     method: 'GET',
@@ -102,21 +101,28 @@ Deno.serve(async (req) => {
       return userRateCheck.response!;
     }
 
-    // Check M-Pesa configuration
-    const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
-    const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
-    const passkey = Deno.env.get("MPESA_PASSKEY");
-    const shortcode = Deno.env.get("MPESA_SHORTCODE");
+    // Resolve M-Pesa credentials from the same source as every other payment
+    // function: admin-saved keys first, project secrets second.
+    const cfg = await loadMpesaConfig();
     const callbackUrl = Deno.env.get("MPESA_CALLBACK_URL");
-    const { isSandbox } = mpesaEnv();
-    const txMode = mpesaTransactionMode();
 
-    if (!consumerKey || !consumerSecret || !passkey || !shortcode) {
+    if (!cfg) {
       return secureResponse(
         JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE', message: 'M-Pesa not configured' } }),
         503, corsHeaders
       );
     }
+
+    const { consumerKey, consumerSecret, passkey, shortcode, baseUrl } = cfg;
+    const txMode = cfg.transactionType === 'till'
+      ? {
+          type: 'CustomerBuyGoodsOnline' as const,
+          partyB: (_sc: string) => cfg.tillNumber || cfg.shortcode,
+        }
+      : {
+          type: 'CustomerPayBillOnline' as const,
+          partyB: (sc: string) => sc,
+        };
 
     // Parse and validate body with size limit
     const { data: rawBody, error: parseError } = await parseJsonBody(req, corsHeaders);
@@ -263,7 +269,7 @@ Deno.serve(async (req) => {
     // Prepare M-Pesa request
     const timestamp = getTimestamp();
     const password = generatePassword(shortcode, passkey, timestamp);
-    const accessToken = await getAccessToken(consumerKey, consumerSecret, isSandbox);
+    const accessToken = await getAccessToken(consumerKey, consumerSecret, baseUrl);
 
     // Record the attempt: reuse the bound transaction, otherwise create one.
     let transactionId_ = existingTransactionId;
@@ -299,8 +305,6 @@ Deno.serve(async (req) => {
     });
 
     // Initiate STK Push
-    const baseUrl = isSandbox ? 'https://sandbox.safaricom.co.ke' : 'https://api.safaricom.co.ke';
-
     const stkResponse = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
