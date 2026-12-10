@@ -62,14 +62,20 @@ export function getMpesaConfig(): MpesaConfig | null {
 }
 
 /**
- * Resolves the M-Pesa credentials, preferring the project secrets and falling
- * back to the keys an admin saved in the app (encrypted in Supabase Vault).
- * Returns null when neither source is configured.
+ * Resolves the M-Pesa credentials.
+ *
+ * The keys an admin saved in the app (encrypted in Supabase Vault) win over
+ * project secrets. This stops an old project secret from silently overriding
+ * newer keys that were saved and checked against Safaricom. Project secrets are
+ * used only when no saved keys exist. Returns null when neither is configured.
  */
 export async function loadMpesaConfig(): Promise<MpesaConfig | null> {
-  const fromEnv = getMpesaConfig();
-  if (fromEnv) return fromEnv;
+  const fromVault = await loadVaultMpesaConfig();
+  if (fromVault) return fromVault;
+  return getMpesaConfig();
+}
 
+async function loadVaultMpesaConfig(): Promise<MpesaConfig | null> {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return null;
