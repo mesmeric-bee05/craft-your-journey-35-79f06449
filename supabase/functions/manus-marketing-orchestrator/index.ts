@@ -85,6 +85,9 @@ export function manusApiKey(): string | undefined {
   return undefined;
 }
 
+/** Last status seen per Manus endpoint, shown only on configuration errors. */
+const keyFetchStatus: Record<string, number | string> = {};
+
 /**
  * Fetches Manus's webhook signing key from their API when the stored secret is
  * missing or truncated. Needs the Manus API key; the result is cached for an hour.
@@ -101,15 +104,29 @@ async function fetchManusPublicKey(): Promise<string | null> {
   for (const url of endpoints) {
     try {
       const res = await fetch(url, { headers: { "x-manus-api-key": apiKey } });
-      if (!res.ok) continue;
+      keyFetchStatus[url] = res.status;
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        console.warn("Manus public key request failed", { url, status: res.status, body: text.slice(0, 200) });
+        continue;
+      }
       const body = await res.json().catch(() => null);
       const pem = (body as { public_key?: unknown } | null)?.public_key;
       if (typeof pem === "string" && pemLooksComplete(pem)) {
         cachedManusKey = { pem, fetchedAt: Date.now() };
+        console.log("Manus public key fetched", { url, length: pem.length });
         return pem;
       }
-    } catch {
-      // try the next endpoint
+      console.warn("Manus public key response unusable", {
+        url,
+        keys: body && typeof body === "object" ? Object.keys(body as object) : [],
+      });
+    } catch (error) {
+      keyFetchStatus[url] = error instanceof Error ? error.message : String(error);
+      console.warn("Manus public key request threw", {
+        url,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
   return null;
@@ -392,7 +409,9 @@ serve(async (request) => {
         return response({
           error: "Webhook public key is incomplete",
           code: "WEBHOOK_KEY_INCOMPLETE",
-          hint: "Store the full PEM from GET /v2/webhook.publicKey, or set MANUS_API_KEY so the key is fetched automatically.",
+          hint: "Store the full PEM from GET /v2/webhook.publicKey, or set the Manus API key so the key is fetched automatically.",
+          api_key_configured: !!manusApiKey(),
+          key_endpoint_status: keyFetchStatus,
         }, 503);
       }
       return response({ error: "Invalid webhook signature" }, 401);
