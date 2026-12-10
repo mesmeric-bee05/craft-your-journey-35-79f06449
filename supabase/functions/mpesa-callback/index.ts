@@ -1,8 +1,8 @@
 /**
  * M-Pesa Callback Edge Function
- * 
+ *
  * Handles M-Pesa payment callbacks/webhooks
- * 
+ *
  * SECURITY:
  * - No JWT required (called by M-Pesa servers)
  * - IP-based rate limiting (30/min)
@@ -129,6 +129,24 @@ Deno.serve(async (req) => {
         );
       }
 
+      const phoneItem = CallbackMetadata?.Item?.find((i) => i.Name === 'PhoneNumber');
+      if (phoneItem && transaction.recipient_phone) {
+        const digits = (value: unknown) => String(value ?? '').replace(/\D/g, '');
+        const paidFrom = digits(phoneItem.Value).slice(-9);
+        const expected = digits(transaction.recipient_phone).slice(-9);
+        if (paidFrom && expected && paidFrom !== expected) {
+          logSecurityEvent('mpesa_callback_phone_mismatch', {
+            transactionId: transaction.id,
+            expectedSuffix: expected.slice(-3),
+            receivedSuffix: paidFrom.slice(-3),
+          });
+          return secureResponse(
+            JSON.stringify({ ResultCode: 1, ResultDesc: 'Phone mismatch' }),
+            400, corsHeaders
+          );
+        }
+      }
+
       // Payment successful
       const metadata: Record<string, unknown> = {
         ...(transaction.metadata as Record<string, unknown> || {}),
@@ -148,14 +166,25 @@ Deno.serve(async (req) => {
         }
       }
 
-      const { error: updateError } = await supabase
+      // Claim the transaction atomically: only the caller whose UPDATE actually
+      // flipped pending -> completed may credit the wallet. A repeated or
+      // concurrent callback sees zero rows and stops here, so a wallet can
+      // never be credited twice for one payment.
+      const { data: claimed, error: updateError } = await supabase
         .from('transactions')
         .update({ status: 'completed', completed_at: new Date().toISOString(), metadata })
         .eq('id', transaction.id)
-        .eq('status', 'pending');
+        .eq('status', 'pending')
+        .select('id');
 
       if (updateError) {
         logError('mpesa-callback', updateError, { step: 'update_completed', transactionId: transaction.id });
+      } else if (!claimed || claimed.length === 0) {
+        logSecurityEvent('mpesa_callback_already_claimed', { transactionId: transaction.id });
+        return secureResponse(
+          JSON.stringify({ ResultCode: 0, ResultDesc: 'Already processed' }),
+          200, corsHeaders
+        );
       } else {
         logSecurityEvent('mpesa_payment_completed', { transactionId: transaction.id, receipt: metadata.mpesa_receipt });
 
