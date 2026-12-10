@@ -1,15 +1,3 @@
-/**
- * Seed Inbox Data Edge Function
- * 
- * Creates sample customers, conversations, and messages for testing
- * 
- * SECURITY:
- * - JWT authentication required
- * - Business membership verification
- * - Rate limited (5/hour per IP, 3/hour per user)
- * - Input validation with Zod
- */
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { verifyAuth, verifyBusinessMembership } from "../_shared/auth.ts";
 import { rateLimit, DEFAULT_LIMITS } from "../_shared/rate-limiter.ts";
@@ -103,6 +91,18 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    // Only the owner may create owner-managed rows (quick replies).
+    const { data: ownerCheck } = await supabase
+      .from('businesses')
+      .select('owner_id')
+      .eq('id', business_id)
+      .maybeSingle();
+    let isOwner = ownerCheck?.owner_id === auth.user!.id;
+    if (!isOwner) {
+      const { data: adminFlag } = await supabase.rpc('is_admin', { _user_id: auth.user!.id });
+      isOwner = adminFlag === true;
+    }
 
     // Create sample customers
     const customers = [];
@@ -201,12 +201,17 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Create quick replies
-    for (const reply of quickReplies) {
-      await supabase.from('quick_replies').insert({
-        business_id,
-        ...reply,
-      });
+    // Create quick replies. Only the business owner (or an admin) may manage
+    // quick replies, so a regular member seeding demo data must not create them.
+    let quickRepliesCreated = 0;
+    if (isOwner) {
+      for (const reply of quickReplies) {
+        await supabase.from('quick_replies').insert({
+          business_id,
+          ...reply,
+        });
+      }
+      quickRepliesCreated = quickReplies.length;
     }
 
     logSecurityEvent('SEED_DATA_CREATED', { 
@@ -220,7 +225,7 @@ Deno.serve(async (req) => {
         success: true, 
         customersCreated: customers.length,
         conversationsCreated: customers.length,
-        quickRepliesCreated: quickReplies.length
+        quickRepliesCreated
       }),
       200,
       corsHeaders
