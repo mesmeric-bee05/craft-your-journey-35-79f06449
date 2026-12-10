@@ -71,11 +71,26 @@ export function pemLooksComplete(pem: string | undefined | null): boolean {
 let cachedManusKey: { pem: string; fetchedAt: number } | null = null;
 
 /**
+ * The Manus API key may be stored under an older secret name that contains
+ * spaces ("manus 2 api key"). Secret names cannot be renamed, so accept every
+ * known spelling instead of asking for the value again.
+ */
+const MANUS_API_KEY_NAMES = ["MANUS_API_KEY", "manus 2 api key", "MANUS_2_API_KEY"];
+
+export function manusApiKey(): string | undefined {
+  for (const name of MANUS_API_KEY_NAMES) {
+    const value = Deno.env.get(name);
+    if (value && value.trim().length > 0) return value.trim();
+  }
+  return undefined;
+}
+
+/**
  * Fetches Manus's webhook signing key from their API when the stored secret is
- * missing or truncated. Needs MANUS_API_KEY; the result is cached for an hour.
+ * missing or truncated. Needs the Manus API key; the result is cached for an hour.
  */
 async function fetchManusPublicKey(): Promise<string | null> {
-  const apiKey = Deno.env.get("MANUS_API_KEY");
+  const apiKey = manusApiKey();
   if (!apiKey) return null;
   if (cachedManusKey && Date.now() - cachedManusKey.fetchedAt < 3_600_000) return cachedManusKey.pem;
 
@@ -367,7 +382,7 @@ serve(async (request) => {
         keyConfigured: publicKeyPem.length > 0,
         keyLength: publicKeyPem.length,
         keyIncomplete,
-        apiKeyConfigured: !!Deno.env.get("MANUS_API_KEY"),
+        apiKeyConfigured: !!manusApiKey(),
         keyHasHeader: publicKeyPem.includes("BEGIN PUBLIC KEY"),
         keyHasEscapedNewlines: publicKeyPem.includes("\\n"),
       });
