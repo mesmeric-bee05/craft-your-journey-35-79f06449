@@ -87,6 +87,8 @@ export function manusApiKey(): string | undefined {
 
 /** Last status seen per Manus endpoint, shown only on configuration errors. */
 const keyFetchStatus: Record<string, number | string> = {};
+/** True once a usable public key has been resolved in this isolate. */
+let publicKeyResolved = false;
 
 /**
  * Fetches Manus's webhook signing key from their API when the stored secret is
@@ -114,6 +116,7 @@ async function fetchManusPublicKey(): Promise<string | null> {
       const pem = (body as { public_key?: unknown } | null)?.public_key;
       if (typeof pem === "string" && pemLooksComplete(pem)) {
         cachedManusKey = { pem, fetchedAt: Date.now() };
+        publicKeyResolved = true;
         console.log("Manus public key fetched", { url, length: pem.length });
         return pem;
       }
@@ -134,7 +137,10 @@ async function fetchManusPublicKey(): Promise<string | null> {
 
 async function resolveManusPublicKey(): Promise<string | null> {
   const stored = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY");
-  if (pemLooksComplete(stored)) return stored!;
+  if (pemLooksComplete(stored)) {
+    publicKeyResolved = true;
+    return stored!;
+  }
   return await fetchManusPublicKey();
 }
 
@@ -393,23 +399,19 @@ serve(async (request) => {
     }
 
     if (!signatureValid) {
-      const publicKeyPem = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY") ?? "";
-      const keyIncomplete = !!publicKeyPem && !pemLooksComplete(publicKeyPem);
+      const storedKey = Deno.env.get("MANUS_WEBHOOK_PUBLIC_KEY") ?? "";
       console.warn("Rejected Manus delivery", {
-        keyConfigured: publicKeyPem.length > 0,
-        keyLength: publicKeyPem.length,
-        keyIncomplete,
+        storedKeyLength: storedKey.length,
+        publicKeyResolved,
         apiKeyConfigured: !!manusApiKey(),
-        keyHasHeader: publicKeyPem.includes("BEGIN PUBLIC KEY"),
-        keyHasEscapedNewlines: publicKeyPem.includes("\\n"),
       });
-      // A header-only key can never verify anything: say so instead of returning
-      // a generic signature error that looks like a Manus-side problem.
-      if (keyIncomplete) {
+      // Only a real configuration gap is reported as such; a valid signature
+      // check that simply failed must stay a plain 401 for Manus.
+      if (!publicKeyResolved) {
         return response({
-          error: "Webhook public key is incomplete",
-          code: "WEBHOOK_KEY_INCOMPLETE",
-          hint: "Store the full PEM from GET /v2/webhook.publicKey, or set the Manus API key so the key is fetched automatically.",
+          error: "Webhook public key is not available",
+          code: "WEBHOOK_KEY_MISSING",
+          hint: "Set the Manus API key so the signing key is fetched, or store the full PEM from GET /v2/webhook.publicKey.",
           api_key_configured: !!manusApiKey(),
           key_endpoint_status: keyFetchStatus,
         }, 503);
