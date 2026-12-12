@@ -2911,6 +2911,40 @@ export type Database = {
           },
         ]
       }
+      payment_webhook_events: {
+        Row: {
+          error: string | null
+          event_id: string
+          id: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          provider: string
+          received_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          event_id: string
+          id?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          provider: string
+          received_at?: string
+          status?: string
+        }
+        Update: {
+          error?: string | null
+          event_id?: string
+          id?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          provider?: string
+          received_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       post_templates: {
         Row: {
           business_id: string
@@ -4373,6 +4407,37 @@ export type Database = {
           },
         ]
       }
+      support_webhook_events: {
+        Row: {
+          error: string | null
+          event_id: string
+          id: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          received_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          event_id: string
+          id?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          received_at?: string
+          status?: string
+        }
+        Update: {
+          error?: string | null
+          event_id?: string
+          id?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          received_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       team_invitations: {
         Row: {
           accepted_at: string | null
@@ -4907,6 +4972,19 @@ export type Database = {
           p_revenue_share_pct: number
         }
         Returns: string
+      }
+      apply_payment_webhook: {
+        Args: {
+          p_amount?: number
+          p_event_id: string
+          p_external_reference?: string
+          p_metadata?: Json
+          p_payload?: Json
+          p_provider: string
+          p_status: string
+          p_transaction_reference: string
+        }
+        Returns: Json
       }
       approve_capital_application: {
         Args: { p_application_id: string; p_note?: string }

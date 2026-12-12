@@ -85,6 +85,13 @@
       "when": 1796362855235,
       "tag": "0011_close_anonymous_repayment_and_unverified_income",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797093248647,
+      "tag": "0012_restore_payment_webhook_ledger",
+      "breakpoints": true
     }
   ]
 }

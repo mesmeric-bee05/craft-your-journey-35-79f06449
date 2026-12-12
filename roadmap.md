@@ -1,6 +1,10 @@
 # Roadmap
 
 ## In progress
+- Unify authenticated payment callbacks into atomic settlement; require complete confirmation evidence and prevent replay credits.
+- Fail closed on saved Safaricom configuration errors and align every STK path.
+- Move the private operations checklist behind server-side admin authorization; remove stock manipulation from financing decisions.
+- Republish the repaired public configuration and check live homepage, badge access and Google broker flow.
 - Verify the admin badge flip, reload persistence, restoration, and non-admin denial.
 - Repair the saved public backend configuration and remove the wrong-backend fallback.
 - Fix the Marketing generation type failure and verify generation/saved history.
