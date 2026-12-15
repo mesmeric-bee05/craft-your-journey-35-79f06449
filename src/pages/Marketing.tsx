@@ -121,6 +121,7 @@ export default function Marketing() {
                           <SelectItem value="en">English</SelectItem>
                           <SelectItem value="sw">Swahili</SelectItem>
                           <SelectItem value="sheng">Sheng</SelectItem>
+                          <SelectItem value="kenglish">Kenglish (English + Swahili)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
