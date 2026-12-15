@@ -53,6 +53,7 @@ interface UseAutomationWorkflowsReturn {
   deleteStep: (stepId: string) => Promise<void>;
   fetchSteps: (workflowId: string) => Promise<WorkflowStep[]>;
   fetchExecutions: (workflowId: string) => Promise<WorkflowExecution[]>;
+  runWorkflow: (workflowId: string, customerId?: string | null) => Promise<{ ok: boolean; message: string }>;
   refetch: () => Promise<void>;
 }
 
@@ -186,6 +187,41 @@ export function useAutomationWorkflows(): UseAutomationWorkflowsReturn {
     return (data || []) as WorkflowExecution[];
   };
 
+  const runWorkflow = async (workflowId: string, customerId?: string | null): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('run-automation', {
+        body: { workflow_id: workflowId, customer_id: customerId || undefined },
+      });
+      if (error) {
+        // Surface the function's own error message when present.
+        let msg = error.message || 'Run failed';
+        try {
+          const ctx = (error as unknown as { context?: Response }).context;
+          if (ctx) {
+            const parsed = await ctx.json();
+            if (parsed?.error) msg = String(parsed.error);
+          }
+        } catch { /* keep default */ }
+        toast({ title: 'Automation failed', description: msg, variant: 'destructive' });
+        fetchWorkflows();
+        return { ok: false, message: msg };
+      }
+      if (data?.ok === false) {
+        const msg = data?.error || 'Run failed';
+        toast({ title: 'Automation failed', description: msg, variant: 'destructive' });
+        fetchWorkflows();
+        return { ok: false, message: msg };
+      }
+      toast({ title: 'Automation ran', description: `${data?.results?.length ?? 0} step(s) completed.` });
+      fetchWorkflows();
+      return { ok: true, message: 'Completed' };
+    } catch (err: any) {
+      const msg = err?.message || 'Run failed';
+      toast({ title: 'Automation failed', description: msg, variant: 'destructive' });
+      return { ok: false, message: msg };
+    }
+  };
+
   return {
     workflows,
     loading,
@@ -197,6 +233,7 @@ export function useAutomationWorkflows(): UseAutomationWorkflowsReturn {
     deleteStep,
     fetchSteps,
     fetchExecutions,
+    runWorkflow,
     refetch: fetchWorkflows,
   };
 }
