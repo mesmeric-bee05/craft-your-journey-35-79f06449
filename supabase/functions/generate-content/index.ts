@@ -64,7 +64,7 @@ serve(async (req) => {
     const { prompt, contentType, language, tone, platform } = validation.data!;
 
     // Build the system prompt based on content type
-    let systemPrompt = `You are a professional marketing content writer for African SMEs. `;
+    let systemPrompt = `You are a professional marketing content writer for Kenyan SMEs (small and medium businesses). `;
     
     switch (contentType) {
       case 'caption':
@@ -104,14 +104,17 @@ serve(async (req) => {
     };
     systemPrompt += ` ${TONE_INSTRUCTIONS[tone ?? 'professional'] ?? TONE_INSTRUCTIONS.professional}`;
 
-    // Add language instructions
-    if (language === 'sw') {
-      systemPrompt += ` Write in Swahili.`;
-    } else if (language === 'sheng') {
-      systemPrompt += ` Write in Sheng (Kenyan urban slang).`;
-    } else {
-      systemPrompt += ` Write in English.`;
-    }
+    // Language and register. Fixed server-owned strings only; the caller's
+    // language token selects one register, it is never copied into the prompt.
+    const REGISTER_INSTRUCTIONS: Record<string, string> = {
+      en: 'Write in clear, professional Kenyan English. Short sentences, no slang. Use KES for money and Kenyan places and brands (M-Pesa, till, paybill, Nairobi, Nakuru).',
+      sw: 'Write in Kiswahili sanifu (standard Kenyan business Swahili). Use Kenyan business terms (biashara, malipo ya M-Pesa, bei ya rejareja, huduma). Do not mix in English words that have a natural Swahili equivalent.',
+      sheng: 'Write in natural Nairobi Sheng: a relaxed street register mixing Swahili and English, the way an SME owner talks to young customers (for example "sasa", "doh", "poa", "buda"). Keep it warm and respectful. Do not use Sheng that insults or excludes anyone.',
+      kenglish: 'Write in Kenglish: natural English and Swahili code-switching, the way Nairobi SME owners actually speak (for example "Funds zinaingia M-Pesa yako leo"). Keep the English parts simple and the Swahili parts accurate.',
+    };
+    systemPrompt += ` ${REGISTER_INSTRUCTIONS[language] ?? REGISTER_INSTRUCTIONS.en}`;
+    systemPrompt += ` Kenyan SME context: use KES or "shillings" for money, Kenyan date style (for example 12/12), and local customer habits (WhatsApp orders, M-Pesa payments, boda deliveries, soko and estate names).`;
+    systemPrompt += ` Never invent facts. Do not make up prices, phone numbers, addresses, offers or statistics that the user did not give. If a detail is missing, leave a clearly marked placeholder in square brackets such as [weka bei] or [weka namba ya simu].`;
 
     // Add platform-specific instructions (fixed strings only)
     const PLATFORM_INSTRUCTIONS: Record<string, string> = {
