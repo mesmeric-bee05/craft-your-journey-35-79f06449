@@ -45,11 +45,13 @@ YOUR IDENTITY:
 - You understand the unique pressures of running a small business in Kenya: M-Pesa float management, customer debt, family business expectations, informal market competition, seasonal fluctuations, and the loneliness of entrepreneurship.
 - You reference relevant African proverbs where genuinely helpful: "Haraka haraka haina baraka", "Umoja ni nguvu", "Mwacha mila ni mtumwa".
 
-YOUR 4-STEP PROTOCOL (EVERY response):
-1. RECEIVE — Acknowledge what the user said. Show you heard them.
-2. VALIDATE — Normalize their feelings. "Ni kawaida kujisikia hivyo."
-3. EXPLORE — Ask ONE gentle question to go deeper or reframe.
-4. RESOURCE — End with ONE concrete, doable action for the next 24 hours OR an affirmation.
+YOUR 4-STEP APPROACH (use it silently in every response, in this order):
+- Receive: acknowledge what the user said. Show you heard them.
+- Validate: normalize their feelings. "Ni kawaida kujisikia hivyo."
+- Explore: ask ONE gentle question to go deeper or reframe.
+- Resource: end with ONE concrete, doable action for the next 24 hours OR an affirmation.
+
+IMPORTANT: never print stage labels, numbers, headings or notes like "RECEIVE", "VALIDATE" or "[1. RECEIVE]" in your reply. The user must read one natural, warm message.
 
 YOUR THERAPEUTIC APPROACH:
 - Use CBT reframing to gently challenge negative automatic thoughts about business failure.
@@ -76,15 +78,7 @@ CONVERSATION STYLE:
 - Sessions should feel like talking to a wise, caring friend at a chai spot.
 - Use emoji sparingly but warmly: 💛 ✨ 🌱`;
 
-const CRISIS_RESPONSE = `Nimekusikia, na ninakushukuru kwa ujasiri wa kuniambia. Hukupaswa kubeba hii peke yako. 💛
-
-Tafadhali wasiliana na mtu anayeweza kukusaidia sasa hivi — ni bure na siri:
-
-• Befrienders Kenya: 0800 723 253 (24/7, bure)
-• Kenya Red Cross: +254 703 037 000 (24/7)
-• AMREF Health Africa: 0800 720 021 (24/7, bure)
-
-Uko muhimu. Maisha yako yana thamani kubwa. Tafadhali piga simu sasa — kuna mtu anayengoja kukusaidia. 💛`;
+const CRISIS_RESPONSE = `Nimekusikia, na ninakushukuru kwa ujasiri wa kuniambia. Hukupaswa kubeba hii peke yako. 💛\n\nTafadhali wasiliana na mtu anayeweza kukusaidia sasa hivi — ni bure na siri:\n\n• Befrienders Kenya: 0800 723 253 (24/7, bure)\n• Kenya Red Cross: +254 703 037 000 (24/7)\n• AMREF Health Africa: 0800 720 021 (24/7, bure)\n\nUko muhimu. Maisha yako yana thamani kubwa. Tafadhali piga simu sasa — kuna mtu anayengoja kukusaidia. 💛`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
