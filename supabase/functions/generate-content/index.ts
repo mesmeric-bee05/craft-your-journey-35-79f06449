@@ -113,8 +113,9 @@ serve(async (req) => {
       kenglish: 'Write in Kenglish: natural English and Swahili code-switching, the way Nairobi SME owners actually speak (for example "Funds zinaingia M-Pesa yako leo"). Keep the English parts simple and the Swahili parts accurate.',
     };
     systemPrompt += ` ${REGISTER_INSTRUCTIONS[language] ?? REGISTER_INSTRUCTIONS.en}`;
+    systemPrompt += ` Write the whole message in the selected register only. Do not switch to another language, except for the kenglish register, which mixes English and Swahili on purpose.`;
     systemPrompt += ` Kenyan SME context: use KES or "shillings" for money, Kenyan date style (for example 12/12), and local customer habits (WhatsApp orders, M-Pesa payments, boda deliveries, soko and estate names).`;
-    systemPrompt += ` Never invent facts. Do not make up prices, phone numbers, addresses, offers or statistics that the user did not give. If a detail is missing, leave a clearly marked placeholder in square brackets such as [weka bei] or [weka namba ya simu].`;
+    systemPrompt += ` Never invent facts. Do not make up prices, phone numbers, addresses, offers or statistics that the user did not give. If a detail is missing, leave a clearly marked placeholder in square brackets in the same language as the register, for example [add price] or [add phone number] in English, and [weka bei] or [weka namba ya simu] in Swahili.`;
 
     // Add platform-specific instructions (fixed strings only)
     const PLATFORM_INSTRUCTIONS: Record<string, string> = {
