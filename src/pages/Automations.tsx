@@ -15,7 +15,7 @@ import {
 export default function Automations() {
   const {
     workflows, loading, createWorkflow, deleteWorkflow,
-    toggleWorkflow, fetchSteps, fetchExecutions, refetch,
+    toggleWorkflow, addStep, deleteStep, fetchSteps, fetchExecutions, runWorkflow, refetch,
   } = useAutomationWorkflows();
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -133,6 +133,9 @@ export default function Automations() {
         onOpenChange={setDetailOpen}
         fetchSteps={fetchSteps}
         fetchExecutions={fetchExecutions}
+        addStep={addStep}
+        deleteStep={deleteStep}
+        runWorkflow={runWorkflow}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
