@@ -34,7 +34,7 @@ export const GenerateContentSchema = z.object({
     'caption', 'description', 'email', 'sms', 
     'blog', 'ad_copy', 'hashtags'
   ]).optional().default('caption'),
-  language: z.enum(['en', 'sw', 'sheng']).optional().default('en'),
+  language: z.enum(['en', 'sw', 'sheng', 'kenglish']).optional().default('en'),
   tone: z.enum([
     'professional', 'casual', 'friendly', 
     'formal', 'humorous', 'urgent'
