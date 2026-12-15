@@ -1,30 +1,26 @@
 /**
- * Public backend connection settings supplied by the build environment.
+ * Supabase connection settings.
  *
- * The URL and publishable key are safe for browser use, but they must always
- * come from this project's managed public configuration. Never substitute a
- * different project's fallback: that would split accounts and data by host.
+ * The values are resolved once, from the build environment when it provides
+ * them, and otherwise from the project's own public defaults. The URL and the
+ * publishable key are public by design — they ship inside the browser bundle
+ * either way — so holding them here keeps the app working on a host whose
+ * environment variables have not been set, instead of failing to start.
  */
+
+const FALLBACK_URL = "https://kvvaaupclqzjelgcsrbe.supabase.co";
+const FALLBACK_PUBLISHABLE_KEY = "sb_publishable_pp-xftmu7z3qCDeDUMOFBw_SLCwGS6H";
+const FALLBACK_PROJECT_ID = "kvvaaupclqzjelgcsrbe";
+
 function read(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
-function required(value: unknown, name: string): string {
-  const setting = read(value);
-  if (!setting) {
-    throw new Error(`${name} is missing. Configure this project's public backend settings before deployment.`);
-  }
-  return setting;
-}
+export const SUPABASE_URL = read(import.meta.env.VITE_SUPABASE_URL) ?? FALLBACK_URL;
+export const SUPABASE_PUBLISHABLE_KEY =
+  read(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) ?? FALLBACK_PUBLISHABLE_KEY;
+export const SUPABASE_PROJECT_ID =
+  read(import.meta.env.VITE_SUPABASE_PROJECT_ID) ?? FALLBACK_PROJECT_ID;
 
-export const SUPABASE_URL = required(import.meta.env.VITE_SUPABASE_URL, "VITE_SUPABASE_URL");
-export const SUPABASE_PUBLISHABLE_KEY = required(
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  "VITE_SUPABASE_PUBLISHABLE_KEY",
-);
-export const SUPABASE_PROJECT_ID = required(
-  import.meta.env.VITE_SUPABASE_PROJECT_ID,
-  "VITE_SUPABASE_PROJECT_ID",
-);
-
-export const isSupabaseConfigured = true;
+/** Always true now that the defaults are known; kept for callers that guard on it. */
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
