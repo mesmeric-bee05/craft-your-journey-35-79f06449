@@ -91,7 +91,7 @@ function checkLimit(
   return {
     allowed: true,
     remaining: config.maxRequests - entry.count,
-    resetAt: newEntry.resetAt,
+    resetAt: entry.resetAt,
   };
 }
 
