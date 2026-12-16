@@ -115,7 +115,10 @@ export function useConversations(): UseConversationsReturn {
         query = query.or(`last_message_preview.ilike.%${sanitizedSearch}%,subject.ilike.%${sanitizedSearch}%`);
       }
 
-      const { data, error: fetchError } = await query.order('last_message_at', { ascending: false });
+      // Cap the inbox list so large accounts stay fast; newest conversations first.
+      const { data, error: fetchError } = await query
+        .order('last_message_at', { ascending: false })
+        .limit(200);
 
       if (fetchError) throw fetchError;
 
