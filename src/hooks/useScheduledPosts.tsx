@@ -68,7 +68,8 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
         .from('scheduled_posts')
         .select('*')
         .eq('business_id', business.id)
-        .order('scheduled_for', { ascending: true });
+        .order('scheduled_for', { ascending: true })
+        .limit(500);
 
       if (fetchError) throw fetchError;
 
@@ -185,7 +186,7 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
       toast({ title: 'Post updated successfully!' });
       return true;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to update post';
+      const message = err instanceof Error ? err.message : 'Failed to update scheduled post';
       toast({ title: 'Error', description: message, variant: 'destructive' });
       logger.error('Error updating scheduled post', err, { hook: 'useScheduledPosts', postId: id });
       return false;
@@ -204,7 +205,7 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
       toast({ title: 'Post deleted successfully!' });
       return true;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to delete post';
+      const message = err instanceof Error ? err.message : 'Failed to delete scheduled post';
       toast({ title: 'Error', description: message, variant: 'destructive' });
       logger.error('Error deleting scheduled post', err, { hook: 'useScheduledPosts', postId: id });
       return false;
@@ -221,7 +222,8 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
         .eq('business_id', business.id)
         .gte('scheduled_for', startDate.toISOString())
         .lte('scheduled_for', endDate.toISOString())
-        .order('scheduled_for', { ascending: true });
+        .order('scheduled_for', { ascending: true })
+        .limit(500);
 
       if (fetchError) throw fetchError;
       return data || [];
@@ -240,7 +242,8 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
         .select('*')
         .eq('business_id', business.id)
         .eq('status', status)
-        .order('scheduled_for', { ascending: true });
+        .order('scheduled_for', { ascending: true })
+        .limit(200);
 
       if (fetchError) throw fetchError;
       return data || [];
@@ -259,7 +262,8 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
         .select('*')
         .eq('business_id', business.id)
         .eq('channel_type', channelType)
-        .order('scheduled_for', { ascending: true });
+        .order('scheduled_for', { ascending: true })
+        .limit(200);
 
       if (fetchError) throw fetchError;
       return data || [];
@@ -286,7 +290,7 @@ export function useScheduledPosts(): UseScheduledPostsReturn {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to publish post';
       toast({ title: 'Error', description: message, variant: 'destructive' });
-      logger.error('Error publishing post', err, { hook: 'useScheduledPosts', postId: id });
+      logger.error('Error publishing scheduled post', err, { hook: 'useScheduledPosts', postId: id });
       return false;
     }
   };

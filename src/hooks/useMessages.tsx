@@ -42,15 +42,17 @@ export function useMessages(conversationId: string | null): UseMessagesReturn {
       setLoading(true);
       setError(null);
 
+      // Load the newest 300 messages, then show them oldest to newest.
       const { data, error: fetchError } = await supabase
         .from('messages')
         .select('*')
         .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: false })
+        .limit(300);
 
       if (fetchError) throw fetchError;
 
-      setMessages(data as unknown as Message[]);
+      setMessages(((data || []) as unknown as Message[]).slice().reverse());
     } catch (err: any) {
       setError(err.message);
     } finally {
