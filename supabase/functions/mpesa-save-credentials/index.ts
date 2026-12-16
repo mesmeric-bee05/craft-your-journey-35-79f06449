@@ -104,6 +104,7 @@ Deno.serve(async (req) => {
     p_mode: mode,
     p_transaction_type: transaction_type,
     p_till_number: till_number ?? null,
+    p_updated_by: admin.userId,
   });
 
   if (error) {
