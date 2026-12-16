@@ -81,11 +81,11 @@ export function SEOMonitorPanel() {
 
       {/* Sitemap */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base flex items-center gap-2">
             <FileCheck2 className="h-4 w-4" aria-hidden="true" /> Sitemap submission
           </CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" asChild>
               <a href="/sitemap.xml" target="_blank" rel="noreferrer"><ExternalLink className="h-3 w-3 mr-1" aria-hidden="true" />View sitemap</a>
             </Button>
@@ -101,7 +101,7 @@ export function SEOMonitorPanel() {
 
       {/* Audit runs */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base">Recent route audits</CardTitle>
           <Button size="sm" variant="outline" disabled={runAudit.isPending} onClick={() => runAudit.mutate()}>
             <RefreshCw className={`h-3 w-3 mr-2 ${runAudit.isPending ? "animate-spin" : ""}`} aria-hidden="true" />Run audit now
@@ -114,8 +114,8 @@ export function SEOMonitorPanel() {
             <button key={r.id}
               className={`w-full text-left p-3 rounded-md border transition-colors ${selectedRun === r.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
               onClick={() => setSelectedRun(r.id)}>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={r.status === "success" ? "secondary" : r.status === "failure" ? "destructive" : "outline"}>{r.status}</Badge>
                   <span className="text-muted-foreground">{new Date(r.started_at).toLocaleString()}</span>
                 </div>

@@ -61,7 +61,7 @@ export default function AdminMonitoring() {
             value={active}
             onValueChange={(v) => navigate(`/admin/monitoring/${v}`, { replace: false })}
           >
-            <TabsList>
+            <TabsList className="h-auto flex-wrap">
               <TabsTrigger value="health" className="gap-2">
                 <Activity className="h-4 w-4" aria-hidden="true" /> System health
               </TabsTrigger>
