@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
-    <!-- Content Security Policy -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RLnnuO30AgSXefg6Sd9wDWH5X/+SZhWmkOWcxPhryKw='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://kvvaaupclqzjelgcsrbe.supabase.co wss://kvvaaupclqzjelgcsrbe.supabase.co https://*.supabase.co wss://*.supabase.co https://ai.gateway.lovable.dev https://*.lovable.app; font-src 'self' data: https://fonts.gstatic.com; manifest-src 'self'; media-src 'self' blob: https:; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests;">
+    <!-- Content Security Policy (frame-ancestors is set by the HTTP header in vercel.json) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RLnnuO30AgSXefg6Sd9wDWH5X/+SZhWmkOWcxPhryKw='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://kvvaaupclqzjelgcsrbe.supabase.co wss://kvvaaupclqzjelgcsrbe.supabase.co https://*.supabase.co wss://*.supabase.co https://ai.gateway.lovable.dev https://*.lovable.app; font-src 'self' data: https://fonts.gstatic.com; manifest-src 'self'; media-src 'self' blob: https:; frame-src 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests;">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <!-- Baseline canonical for crawlers that don't execute JS. Per-route pages
@@ -35,6 +35,7 @@
     <!-- PWA -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0B5D3B" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="SmartReach" />
