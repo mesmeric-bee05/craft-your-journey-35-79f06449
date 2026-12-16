@@ -91,7 +91,7 @@ function checkLimit(
   return {
     allowed: true,
     remaining: config.maxRequests - entry.count,
-    resetAt: entry.resetAt,
+    resetAt: newEntry.resetAt,
   };
 }
 
@@ -245,4 +245,109 @@ export function rateLimit(
   }
   
   return { allowed: true, headers: rateLimitHeaders };
+}
+
+/** Minimal shape of the service client used for the shared limiter. */
+type SharedRpcClient = {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+};
+
+interface SharedLimitRow {
+  allowed?: boolean;
+  remaining?: number;
+  retry_after_seconds?: number;
+}
+
+async function consumeSharedBucket(
+  adminClient: SharedRpcClient,
+  bucket: string,
+  config: RateLimitConfig
+): Promise<{ allowed: boolean; remaining: number; retryAfter: number; limit: number } | null> {
+  try {
+    const { data, error } = await adminClient.rpc('consume_rate_limit', {
+      p_bucket: bucket,
+      p_window_seconds: Math.max(1, Math.ceil(config.windowMs / 1000)),
+      p_max: config.maxRequests,
+    });
+    if (error) {
+      console.error('shared rate limit unavailable', error);
+      return null;
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as SharedLimitRow | null;
+    if (!row || typeof row.allowed !== 'boolean') return null;
+    return {
+      allowed: row.allowed,
+      remaining: Number(row.remaining ?? 0),
+      retryAfter: Number(row.retry_after_seconds ?? 0),
+      limit: config.maxRequests,
+    };
+  } catch (err) {
+    console.error('shared rate limit failed', err);
+    return null;
+  }
+}
+
+/**
+ * Database-backed rate limit shared by every edge-function instance.
+ * Use it for sensitive actions (money, account changes) where per-instance
+ * memory is not enough. Fails open if the store is unreachable: callers keep
+ * their in-memory limit as the first line of defence.
+ */
+export async function sharedRateLimit(
+  adminClient: SharedRpcClient,
+  userId: string | null,
+  options: RateLimitOptions,
+  corsHeaders: Record<string, string>,
+  req: Request
+): Promise<RateLimitResult> {
+  const ip = getClientIP(req);
+  const headers: Record<string, string> = {};
+  const checks: Array<{ bucket: string; config: RateLimitConfig }> = [];
+
+  if (options.ipLimit) {
+    checks.push({ bucket: `${options.keyPrefix}:ip:${ip}`, config: options.ipLimit });
+  }
+  if (userId && options.userLimit) {
+    checks.push({ bucket: `${options.keyPrefix}:user:${userId}`, config: options.userLimit });
+  }
+
+  for (const check of checks) {
+    const result = await consumeSharedBucket(adminClient, check.bucket, check.config);
+    if (!result) continue;
+
+    headers['X-RateLimit-Limit'] = String(result.limit);
+    headers['X-RateLimit-Remaining'] = String(result.remaining);
+    headers['X-RateLimit-Reset'] = String(Math.ceil(Date.now() / 1000) + result.retryAfter);
+
+    if (!result.allowed) {
+      const retryAfter = Math.max(result.retryAfter, 1);
+      return {
+        allowed: false,
+        headers,
+        response: new Response(
+          JSON.stringify({
+            error: {
+              code: 'RATE_LIMITED',
+              message: 'Too many requests. Please try again later.',
+              retryAfter,
+            },
+          }),
+          {
+            status: 429,
+            headers: {
+              ...corsHeaders,
+              ...headers,
+              'Content-Type': 'application/json',
+              'Retry-After': String(retryAfter),
+            },
+          }
+        ),
+      };
+    }
+  }
+
+  return { allowed: true, headers };
 }

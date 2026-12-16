@@ -9,14 +9,14 @@
  * SECURITY:
  * - JWT authentication required
  * - Business membership verified
- * - Rate limited (sensitive limits)
+ * - Rate limited (sensitive limits + shared database limit)
  * - Input validated with Zod
  */
 
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 import { getCorsHeaders, secureResponse } from "../_shared/security-headers.ts";
 import { verifyAuth, createServiceClient, verifyBusinessMembership } from "../_shared/auth.ts";
-import { rateLimit, DEFAULT_LIMITS } from "../_shared/rate-limiter.ts";
+import { rateLimit, sharedRateLimit, DEFAULT_LIMITS } from "../_shared/rate-limiter.ts";
 import { logError, logSecurityEvent, internalError, badRequest } from "../_shared/errors.ts";
 import { parseJsonBody, validateInput } from "../_shared/validators.ts";
 import { loadMpesaConfig, normalizeKenyanPhone, stkPush } from "../_shared/mpesa-stk.ts";
@@ -103,6 +103,15 @@ Deno.serve(async (req) => {
     }
 
     const adminClient = createServiceClient();
+
+    // SECURITY: shared, database-backed limit across all function instances.
+    // Stops a burst of deposit prompts from one account or one network.
+    const sharedCheck = await sharedRateLimit(adminClient, user!.id, {
+      keyPrefix: "wallet-deposit",
+      ipLimit: { windowMs: 3600000, maxRequests: 30 },
+      userLimit: { windowMs: 3600000, maxRequests: 15 },
+    }, corsHeaders, req);
+    if (!sharedCheck.allowed) return sharedCheck.response!;
 
     // Get or create the caller's wallet for this business.
     let walletId: string;
