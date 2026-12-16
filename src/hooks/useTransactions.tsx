@@ -69,7 +69,8 @@ export function useTransactions(): UseTransactionsReturn {
         .from('transactions')
         .select('*')
         .eq('business_id', business.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(200);
 
       if (fetchError) throw fetchError;
 

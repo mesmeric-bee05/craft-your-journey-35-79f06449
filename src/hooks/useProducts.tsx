@@ -40,7 +40,8 @@ export function useProducts() {
         .from('products')
         .select('*')
         .eq('business_id', business.id)
-        .order('name');
+        .order('name')
+        .limit(500);
 
       if (error) throw error;
       setProducts((data || []) as Product[]);

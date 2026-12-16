@@ -64,7 +64,8 @@ export function useCustomers(): UseCustomersReturn {
         .from('customers')
         .select('*')
         .eq('business_id', business.id)
-        .order('last_contact_at', { ascending: false, nullsFirst: false });
+        .order('last_contact_at', { ascending: false, nullsFirst: false })
+        .limit(500);
 
       if (channelFilter !== 'all') {
         query = query.eq('channel_type', channelFilter as ChannelType);
