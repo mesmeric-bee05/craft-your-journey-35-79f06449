@@ -95,8 +95,8 @@ export default function Inbox() {
 
         {/* Conversation List */}
         <div className={cn(
-          'w-80 border-r border-border flex-shrink-0',
-          selectedConversation ? 'hidden md:block' : 'w-full md:w-80'
+          'w-full min-w-0 border-r border-border flex-shrink-0 md:w-80',
+          selectedConversation && 'hidden md:block'
         )}>
           <ConversationList
             ref={searchInputRef}
