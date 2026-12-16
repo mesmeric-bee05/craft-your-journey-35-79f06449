@@ -71,7 +71,7 @@ export default function Marketing() {
         </div>
 
         <Tabs defaultValue="generate" className="space-y-6">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="generate">AI Generator</TabsTrigger>
             <TabsTrigger value="history">Content History</TabsTrigger>
             <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
