@@ -31,12 +31,14 @@ export const GenerateContentSchema = z.object({
     .max(5000, 'Prompt must be under 5000 characters')
     .transform(val => val.trim()),
   contentType: z.enum([
-    'caption', 'description', 'email', 'sms', 
-    'blog', 'ad_copy', 'hashtags'
+    'caption', 'description', 'email', 'sms',
+    'blog', 'ad_copy', 'hashtags',
+    // Analysis/advice helpers used by Inventory, Competitors and Vision screens.
+    'forecast', 'analysis', 'photo_tips'
   ]).optional().default('caption'),
   language: z.enum(['en', 'sw', 'sheng', 'kenglish']).optional().default('en'),
   tone: z.enum([
-    'professional', 'casual', 'friendly', 
+    'professional', 'casual', 'friendly',
     'formal', 'humorous', 'urgent'
   ]).optional().default('professional'),
   // Free-text platform ("Instagram", "Telegram", "X" …). Normalised to a
@@ -46,6 +48,30 @@ export const GenerateContentSchema = z.object({
     .max(40, 'Platform is too long')
     .optional()
     .transform(val => val?.toLowerCase().trim() || undefined),
+  // Optional brief details. They are placed in the user message only, never
+  // in the system instructions, and every value is length-capped.
+  audience: z.string()
+    .max(300, 'Audience is too long')
+    .optional()
+    .transform(val => val?.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || undefined),
+  details: z.string()
+    .max(1500, 'Details must be under 1500 characters')
+    .optional()
+    .transform(val => val?.trim() || undefined),
+  cta: z.string()
+    .max(200, 'Call to action is too long')
+    .optional()
+    .transform(val => val?.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || undefined),
+  keywords: z.string()
+    .max(300, 'Keywords must be under 300 characters')
+    .optional()
+    .transform(val => val?.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || undefined),
+  emoji: z.enum(['none', 'light', 'rich']).optional().default('light'),
+  length: z.enum(['auto', 'short', 'medium', 'long']).optional().default('auto'),
+  variants: z.number().int('Number of versions must be a whole number')
+    .min(1, 'Ask for at least 1 version')
+    .max(3, 'Ask for at most 3 versions')
+    .optional().default(1),
 }).strict(); // Reject unexpected fields
 
 export type GenerateContentInput = z.infer<typeof GenerateContentSchema>;
