@@ -93,6 +93,18 @@ serve(async (req) => {
       audience, details, cta, keywords, emoji, length, variants
     } = validation.data!;
 
+    // Older app builds send `type` instead of `contentType` for the analysis
+    // helpers. Map those fixed tokens to the matching content type.
+    const LEGACY_TYPE_MAP: Record<string, string> = {
+      forecast: 'forecast',
+      analysis: 'analysis',
+      product_photo_tips: 'photo_tips',
+    };
+    const rawBody = (body ?? {}) as Record<string, unknown>;
+    const resolvedContentType = typeof rawBody.contentType === 'string'
+      ? contentType
+      : (LEGACY_TYPE_MAP[validation.data!.type ?? ''] ?? contentType);
+
     // ---------------------------------------------------------------- system
     // Every string below is server-owned. Caller-selected tokens only pick a
     // fixed entry; no caller text is ever copied into the system prompt.
@@ -128,7 +140,7 @@ serve(async (req) => {
       analysis: `Format: a concise business or competitor analysis in plain text. Answer each numbered request in the brief in order, using short labelled points. Give specific, testable actions instead of general advice. Use Kenyan market context. Never invent data or figures.`,
       photo_tips: `Format: practical product photography guidance in plain text. Give the requested number of numbered tips for phone cameras. Cover lighting, angle, background, styling and composition where they matter. Keep each tip concrete and short.`,
     };
-    systemPrompt += ` ${CONTENT_PLAYBOOKS[contentType] ?? CONTENT_PLAYBOOKS.caption}`;
+    systemPrompt += ` ${CONTENT_PLAYBOOKS[resolvedContentType] ?? CONTENT_PLAYBOOKS.caption}`;
 
     // Tone (fixed strings only)
     const TONE_INSTRUCTIONS: Record<string, string> = {
@@ -205,12 +217,12 @@ serve(async (req) => {
 
     // Longer pieces use the stronger model and need more room; short social
     // copy stays on the fast model so screens answer quickly.
-    const useFullModel = FULL_MODEL_TYPES.has(contentType);
-    const baseTokens = contentType === 'blog'
+    const useFullModel = FULL_MODEL_TYPES.has(resolvedContentType);
+    const baseTokens = resolvedContentType === 'blog'
       ? 1800
-      : contentType === 'email'
+      : resolvedContentType === 'email'
         ? 900
-        : (contentType === 'ad_copy' || contentType === 'forecast' || contentType === 'analysis' || contentType === 'photo_tips')
+        : (resolvedContentType === 'ad_copy' || resolvedContentType === 'forecast' || resolvedContentType === 'analysis' || resolvedContentType === 'photo_tips')
           ? 700
           : 600;
     const tokenBudget = Math.min(2400, Math.round(baseTokens * (1 + 0.8 * (variants - 1))));
@@ -259,7 +271,7 @@ serve(async (req) => {
     const tokensUsed = data.usage?.total_tokens || 0;
 
     if (typeof rawContent !== 'string' || rawContent.trim().length === 0) {
-      logError('generate-content empty output', new Error('Provider returned empty content'), { contentType });
+      logError('generate-content empty output', new Error('Provider returned empty content'), { contentType: resolvedContentType });
       return secureResponse(
         JSON.stringify({
           error: {
@@ -272,7 +284,7 @@ serve(async (req) => {
       );
     }
 
-    const generatedContent = cleanOutput(rawContent, contentType);
+    const generatedContent = cleanOutput(rawContent, resolvedContentType);
 
     return secureResponse(
       JSON.stringify({

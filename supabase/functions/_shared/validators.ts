@@ -66,6 +66,10 @@ export const GenerateContentSchema = z.object({
     .max(300, 'Keywords must be under 300 characters')
     .optional()
     .transform(val => val?.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || undefined),
+  // Older app builds send a `type` field for the analysis helpers. It is
+  // accepted and mapped to a fixed content type on the server, never
+  // interpolated into the prompt.
+  type: z.enum(['forecast', 'analysis', 'product_photo_tips']).optional(),
   emoji: z.enum(['none', 'light', 'rich']).optional().default('light'),
   length: z.enum(['auto', 'short', 'medium', 'long']).optional().default('auto'),
   variants: z.number().int('Number of versions must be a whole number')
