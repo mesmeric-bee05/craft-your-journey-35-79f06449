@@ -32,6 +32,13 @@ export default function Marketing() {
   const [language, setLanguage] = useState('en');
   const [tone, setTone] = useState('professional');
   const [platform, setPlatform] = useState('');
+  const [audience, setAudience] = useState('');
+  const [details, setDetails] = useState('');
+  const [cta, setCta] = useState('');
+  const [keywords, setKeywords] = useState('');
+  const [emoji, setEmoji] = useState<'none' | 'light' | 'rich'>('light');
+  const [length, setLength] = useState<'auto' | 'short' | 'medium' | 'long'>('auto');
+  const [variants, setVariants] = useState('1');
   const [generatedContent, setGeneratedContent] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -49,6 +56,13 @@ export default function Marketing() {
       language,
       tone,
       platform: platform || undefined,
+      audience: audience.trim() || undefined,
+      details: details.trim() || undefined,
+      cta: cta.trim() || undefined,
+      keywords: keywords.trim() || undefined,
+      emoji,
+      length,
+      variants: Number(variants) || 1,
     });
 
     if (content) {
@@ -106,6 +120,7 @@ export default function Marketing() {
                         <SelectItem value="description">Product Description</SelectItem>
                         <SelectItem value="email">Marketing Email</SelectItem>
                         <SelectItem value="sms">SMS Message</SelectItem>
+                        <SelectItem value="blog">Blog Post</SelectItem>
                         <SelectItem value="ad_copy">Ad Copy</SelectItem>
                         <SelectItem value="hashtags">Hashtags</SelectItem>
                       </SelectContent>
@@ -132,6 +147,8 @@ export default function Marketing() {
                         <SelectContent>
                           <SelectItem value="professional">Professional</SelectItem>
                           <SelectItem value="casual">Casual</SelectItem>
+                          <SelectItem value="friendly">Friendly</SelectItem>
+                          <SelectItem value="formal">Formal</SelectItem>
                           <SelectItem value="humorous">Humorous</SelectItem>
                           <SelectItem value="urgent">Urgent</SelectItem>
                         </SelectContent>
@@ -141,11 +158,18 @@ export default function Marketing() {
 
                   <div className="space-y-2">
                     <Label>Platform (optional)</Label>
-                    <Input 
-                      placeholder="e.g., Instagram, WhatsApp, Facebook" 
-                      value={platform} 
-                      onChange={(e) => setPlatform(e.target.value)} 
-                    />
+                    <Select value={platform || 'general'} onValueChange={(v) => setPlatform(v === 'general' ? '' : v)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="general">Any / general</SelectItem>
+                        <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                        <SelectItem value="instagram">Instagram</SelectItem>
+                        <SelectItem value="facebook">Facebook</SelectItem>
+                        <SelectItem value="tiktok">TikTok</SelectItem>
+                        <SelectItem value="twitter">Twitter / X</SelectItem>
+                        <SelectItem value="email">Email</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-2">
@@ -156,6 +180,81 @@ export default function Marketing() {
                       onChange={(e) => setPrompt(e.target.value)}
                       rows={4}
                     />
+                  </div>
+
+                  <div className="rounded-lg border border-border p-3 space-y-3">
+                    <p className="text-sm font-medium">Fine-tune the content (optional)</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label>Length</Label>
+                        <Select value={length} onValueChange={(v) => setLength(v as typeof length)}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="auto">Auto</SelectItem>
+                            <SelectItem value="short">Short</SelectItem>
+                            <SelectItem value="medium">Medium</SelectItem>
+                            <SelectItem value="long">Long</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Emoji</Label>
+                        <Select value={emoji} onValueChange={(v) => setEmoji(v as typeof emoji)}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">None</SelectItem>
+                            <SelectItem value="light">Light</SelectItem>
+                            <SelectItem value="rich">Rich</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label>Versions</Label>
+                        <Select value={variants} onValueChange={setVariants}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="1">1 version</SelectItem>
+                            <SelectItem value="2">2 versions</SelectItem>
+                            <SelectItem value="3">3 versions</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Call to action</Label>
+                        <Input
+                          placeholder="e.g., Order on WhatsApp"
+                          value={cta}
+                          onChange={(e) => setCta(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Target audience</Label>
+                      <Input
+                        placeholder="e.g., young mothers in Nakuru"
+                        value={audience}
+                        onChange={(e) => setAudience(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Key details (price, offer, location, hours)</Label>
+                      <Textarea
+                        placeholder="Only facts you want included. Missing details stay as [placeholders]."
+                        value={details}
+                        onChange={(e) => setDetails(e.target.value)}
+                        rows={2}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Words or hashtags to include (optional)</Label>
+                      <Input
+                        placeholder="e.g., handcrafted, #NairobiFashion"
+                        value={keywords}
+                        onChange={(e) => setKeywords(e.target.value)}
+                      />
+                    </div>
                   </div>
 
                   <Button onClick={handleGenerate} disabled={generating} className="w-full">
