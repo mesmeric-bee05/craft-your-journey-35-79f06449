@@ -11,7 +11,7 @@ export interface AIContent {
   user_id: string;
   prompt: string;
   content: string;
-  content_type: 'caption' | 'description' | 'email' | 'sms' | 'blog' | 'ad_copy' | 'hashtags';
+  content_type: 'caption' | 'description' | 'email' | 'sms' | 'blog' | 'ad_copy' | 'hashtags' | 'forecast' | 'analysis' | 'photo_tips';
   language: string;
   tone: string;
   platform: string | null;
@@ -27,6 +27,13 @@ interface GenerateContentParams {
   language?: string;
   tone?: string;
   platform?: string;
+  audience?: string;
+  details?: string;
+  cta?: string;
+  keywords?: string;
+  emoji?: 'none' | 'light' | 'rich';
+  length?: 'auto' | 'short' | 'medium' | 'long';
+  variants?: number;
 }
 
 interface UseAIContentReturn {
@@ -96,7 +103,14 @@ export function useAIContent(): UseAIContentReturn {
           contentType: params.contentType,
           language: params.language || 'en',
           tone: params.tone || 'professional',
-          platform: params.platform,
+          platform: params.platform || undefined,
+          audience: params.audience?.trim() || undefined,
+          details: params.details?.trim() || undefined,
+          cta: params.cta?.trim() || undefined,
+          keywords: params.keywords?.trim() || undefined,
+          emoji: params.emoji || 'light',
+          length: params.length || 'auto',
+          variants: params.variants || 1,
           // Note: no businessId/userId here — the generator's strict schema
           // rejects unknown fields and derives identity from the JWT.
         },
