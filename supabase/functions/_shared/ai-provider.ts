@@ -119,12 +119,17 @@ export function aiNotConfiguredResponse(): Response {
  * `google/gemini-2.5-flash-lite` → ["gemini-3.5-flash-lite", ...lite fallbacks]
  * The first entry is the requested model; the rest are fallbacks for 404/429/503.
  */
-function geminiModelCandidates(model?: string): string[] {
+function geminiModelCandidates(model?: string, maxTokens?: number): string[] {
   const bare = (model ?? "").replace(/^google\//, "").trim();
-  const isLite = /lite/i.test(bare);
-  const pool = isLite ? LITE_MODELS : FLASH_MODELS;
+  // Short replies (wellness chat, reply suggestions) are better served by the
+  // fast lite model; Google's free flash tier can queue for over a minute.
+  const wantsLite = /lite/i.test(bare) || (typeof maxTokens === "number" && maxTokens <= 500);
+  const pool = wantsLite ? LITE_MODELS : FLASH_MODELS;
   const alias = GEMINI_MODEL_ALIASES[bare];
-  const primary = alias ?? (bare.startsWith("gemini") ? bare : pool[0]);
+  const aliasedIsLite = !!alias && /lite/i.test(alias);
+  const primary = wantsLite
+    ? (aliasedIsLite ? alias! : pool[0])
+    : (alias ?? (bare.startsWith("gemini") && !/lite/i.test(bare) ? bare : pool[0]));
   return [primary, ...pool.filter((m) => m !== primary)];
 }
 
@@ -373,7 +378,7 @@ async function requestGemini(model: string, request: ChatRequest, apiKey: string
 async function callGemini(request: ChatRequest, apiKey: string): Promise<Response> {
   let lastResponse: Response | null = null;
 
-  for (const model of geminiModelCandidates(request.model)) {
+  for (const model of geminiModelCandidates(request.model, request.max_tokens)) {
     const response = await requestGemini(model, request, apiKey);
     if (response.ok) return response;
 
