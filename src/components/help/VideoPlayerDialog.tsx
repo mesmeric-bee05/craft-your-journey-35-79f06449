@@ -8,8 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import {
   ChevronLeft, ChevronRight, CheckCircle, LayoutDashboard,
   MessageSquare, Sparkles, Wallet, Video, Users,
-  Settings, Share2, BarChart3, Shield, Zap, Globe,
-  Send, Bot, CreditCard, Monitor, UserPlus, Lock,
+  Shield, Zap, BarChart3, Send, Bot, CreditCard, UserPlus, Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -23,44 +22,44 @@ interface WalkthroughStep {
 
 const tutorialWalkthroughs: Record<number, WalkthroughStep[]> = {
   1: [
-    { title: 'Welcome to Your Dashboard', description: 'Your command center shows real-time metrics: conversations, revenue, customer growth, and team activity — all in one glance.', icon: LayoutDashboard, gradient: 'from-primary/20 to-accent/20', tips: ['Use the SmartReach Score to track business health', 'Quick Actions let you jump to common tasks instantly'] },
-    { title: 'Navigate the Sidebar', description: 'Access all modules from the left sidebar: Social Inbox, Marketing, Live Studio, Payments, Analytics, and more.', icon: Zap, gradient: 'from-accent/20 to-primary/20', tips: ['Press ⌘K to search anything globally', 'Badge counts show unread items'] },
-    { title: 'Real-Time Notifications', description: 'The notification bell keeps you updated on new messages, assignments, SLA warnings, and team activity.', icon: Shield, gradient: 'from-primary/30 to-secondary/30', tips: ['Configure notification preferences in Settings', 'Click notifications to jump directly to the source'] },
-    { title: 'Analytics at a Glance', description: 'Dashboard charts show conversation trends, revenue patterns, and channel performance over time.', icon: BarChart3, gradient: 'from-chart-1/20 to-chart-3/20', tips: ['Hover over chart points for detailed data', 'Export reports from the Reports page'] },
+    { title: 'Your dashboard', description: 'The dashboard shows your main numbers: conversations, sales, customers and business health.', icon: LayoutDashboard, gradient: 'from-primary/20 to-accent/20', tips: ['Use Quick Actions to jump to common tasks', 'Open Reports for a fuller summary'] },
+    { title: 'Move around the app', description: 'The sidebar links to every part of SmartReach: Inbox, AI Marketing, Till, Inventory, Analytics and more.', icon: Zap, gradient: 'from-accent/20 to-primary/20', tips: ['Press Ctrl+K (or ⌘K on a Mac) to search', 'On a phone, open the menu to see the sidebar'] },
+    { title: 'Notifications', description: 'The bell shows new messages, assignments and alerts.', icon: Shield, gradient: 'from-primary/30 to-secondary/30', tips: ['Open Settings → Notifications to choose what you get', 'Tap a notification to go to its page'] },
+    { title: 'Business health', description: 'The SmartReach score combines your sales, customers and response habits into one number.', icon: BarChart3, gradient: 'from-chart-1/20 to-chart-3/20', tips: ['Open Analytics for the full breakdown', 'Check it weekly to see progress'] },
   ],
   2: [
-    { title: 'Unified Inbox Overview', description: 'All customer conversations from WhatsApp, Instagram, Facebook, Email, and SMS appear in one unified inbox.', icon: MessageSquare, gradient: 'from-accent/20 to-primary/20', tips: ['Filter by channel, status, or priority', 'Search conversations with Ctrl+F'] },
-    { title: 'Managing Conversations', description: 'Click any conversation to open the chat view. Send replies, attach files, and use internal notes for team communication.', icon: Send, gradient: 'from-primary/20 to-accent/20', tips: ['Use / to access quick replies', 'Internal notes are only visible to your team'] },
-    { title: 'AI-Powered Suggestions', description: 'SmartReach AI analyzes the conversation context and suggests relevant replies to speed up response times.', icon: Bot, gradient: 'from-primary/30 to-secondary/30', tips: ['Click a suggestion to insert it instantly', 'AI learns from your reply patterns over time'] },
-    { title: 'Assignment & SLA Tracking', description: 'Assign conversations to team members and track SLA compliance with color-coded badges.', icon: Users, gradient: 'from-chart-2/20 to-chart-4/20', tips: ['Green = within SLA, Yellow = warning, Red = breached', 'Auto-assignment routes by channel or priority'] },
+    { title: 'One inbox for every channel', description: 'Customer messages from the channels you connect appear in one list.', icon: MessageSquare, gradient: 'from-accent/20 to-primary/20', tips: ['Connect channels in Settings → Channels', 'Filter by status or search by name'] },
+    { title: 'Replying to a customer', description: 'Open a conversation to read the thread and send a reply.', icon: Send, gradient: 'from-primary/20 to-accent/20', tips: ['Type / in the message box to insert a quick reply', 'Use an internal note for team-only comments'] },
+    { title: 'AI reply suggestions', description: 'SmartReach suggests a reply based on the conversation. Check it before you send.', icon: Bot, gradient: 'from-primary/30 to-secondary/30', tips: ['Edit the suggestion to fit your voice', 'It never invents prices or stock'] },
+    { title: 'Keyboard shortcuts', description: 'Move between conversations without the mouse.', icon: Users, gradient: 'from-chart-2/20 to-chart-4/20', tips: ['Press J and K for next and previous', 'Press ? to see all shortcuts'] },
   ],
   3: [
-    { title: 'AI Content Studio', description: 'Generate social media posts, email campaigns, ad copy, and product descriptions using AI — all tailored to your brand voice.', icon: Sparkles, gradient: 'from-primary/30 to-secondary/30', tips: ['Select your target platform for optimized content', 'Choose tone: professional, casual, witty, etc.'] },
-    { title: 'Multi-Platform Optimization', description: 'AI automatically adjusts content length, hashtags, and formatting for each platform — Instagram, Twitter, LinkedIn, and more.', icon: Globe, gradient: 'from-accent/20 to-primary/20', tips: ['Preview how posts look on each platform', 'Character counts update in real-time'] },
-    { title: 'Content Calendar', description: 'Schedule and manage all your content from a visual calendar. Drag and drop to reschedule posts easily.', icon: BarChart3, gradient: 'from-chart-1/20 to-chart-5/20', tips: ['Color-coded events by type', 'Link posts to marketing campaigns'] },
-    { title: 'Performance Analytics', description: 'Track which AI-generated content performs best. View engagement rates, reach, and ROI for every piece of content.', icon: BarChart3, gradient: 'from-primary/20 to-accent/20', tips: ['Compare performance across platforms', 'Use top posts as templates'] },
+    { title: 'Choose what to create', description: 'Pick a format: social caption, SMS, poster, ad copy, video script, 7-day plan and more.', icon: Sparkles, gradient: 'from-primary/30 to-secondary/30', tips: ['Use Quick start for common tasks', 'Pick a goal such as drive sales or build trust'] },
+    { title: 'Write your prompt', description: 'Describe what you want and add the real facts: price, place, dates and how to order.', icon: MessageSquare, gradient: 'from-accent/20 to-primary/20', tips: ['Missing details stay as [placeholders]', 'Pick English, Kiswahili, Sheng or Kenglish'] },
+    { title: 'Content history', description: 'Every piece you generate is saved so you can copy it again.', icon: BarChart3, gradient: 'from-chart-1/20 to-chart-5/20', tips: ['Rate a piece to remember what worked', 'Mark a piece as used when you post it'] },
+    { title: 'Content calendar', description: 'Plan posts and campaigns on a month view.', icon: BarChart3, gradient: 'from-primary/20 to-accent/20', tips: ['Click a day to add an event', 'Drag an event to move it to another day'] },
   ],
   4: [
-    { title: 'M-Pesa Integration', description: 'Accept mobile payments from customers across Kenya through M-Pesa STK Push — seamless, instant, and secure.', icon: CreditCard, gradient: 'from-success/20 to-primary/20', tips: ['Customers receive a prompt on their phone', 'Transactions are tracked in real-time'] },
-    { title: 'Wallet Management', description: 'Track your business wallet balance, view transaction history, and manage payouts from one dashboard.', icon: Wallet, gradient: 'from-primary/20 to-success/20', tips: ['Filter transactions by type and date', 'Export transaction reports as CSV'] },
-    { title: 'Payment Security', description: 'All payments are processed with bank-grade encryption. Rate limiting prevents fraud and abuse.', icon: Shield, gradient: 'from-warning/20 to-primary/20', tips: ['Sensitive operations have extra rate limits', 'All payment actions are logged in the audit trail'] },
+    { title: 'M-Pesa on Till', description: 'Send an M-Pesa prompt to your own phone or a saved customer.', icon: CreditCard, gradient: 'from-success/20 to-primary/20', tips: ['The customer enters their PIN on their phone', 'The wallet is credited only after Safaricom confirms'] },
+    { title: 'Wallet and transactions', description: 'See your balance and every deposit and payment in one place.', icon: Wallet, gradient: 'from-primary/20 to-success/20', tips: ['Open Till to start a deposit', 'Each payment shows its status'] },
+    { title: 'Keeping payments safe', description: 'Payment keys are stored encrypted and never shown again.', icon: Shield, gradient: 'from-warning/20 to-primary/20', tips: ['Only the business owner sets charge amounts', 'Every payment callback is checked for amount and phone'] },
   ],
   5: [
-    { title: 'Multi-Platform Streaming', description: 'Go live on YouTube, Facebook, TikTok, and Instagram simultaneously from one interface.', icon: Video, gradient: 'from-destructive/20 to-accent/20', tips: ['Add RTMP destinations for each platform', 'Test your stream before going live'] },
-    { title: 'Live Chat Moderation', description: 'Monitor and moderate live chat in real-time. Pin messages, delete spam, and engage with your audience.', icon: MessageSquare, gradient: 'from-accent/20 to-destructive/20', tips: ['Pin important messages for visibility', 'Use quick responses for common questions'] },
-    { title: 'Stream Overlays & Polls', description: 'Add custom overlays, run live polls, and display real-time viewer counts to boost engagement.', icon: Monitor, gradient: 'from-primary/20 to-chart-3/20', tips: ['Create polls before your stream starts', 'Overlays update in real-time'] },
+    { title: 'Live Studio', description: 'Open Live Studio from the sidebar or the Go Live tab in AI Marketing.', icon: Video, gradient: 'from-destructive/20 to-accent/20', tips: ['Check your camera and microphone first', 'Past streams appear in Recent Streams'] },
+    { title: 'Stream details', description: 'Give your stream a title and choose where you want to go live.', icon: MessageSquare, gradient: 'from-accent/20 to-destructive/20', tips: ['Test before you go live', 'Keep your phone or computer plugged in'] },
+    { title: 'After the stream', description: 'Review past streams and viewer numbers in the Go Live tab.', icon: BarChart3, gradient: 'from-primary/20 to-chart-3/20', tips: ['Use the numbers to plan your next stream', 'Share the replay link with customers'] },
   ],
   6: [
-    { title: 'Invite Team Members', description: 'Send email invitations to your team. Assign roles like Admin, Manager, or Agent to control access.', icon: UserPlus, gradient: 'from-warning/20 to-primary/20', tips: ['Invitations expire after 7 days', 'Re-send expired invitations anytime'] },
-    { title: 'Role-Based Permissions', description: 'Each role has specific permissions. Admins get full access, Agents handle conversations, Managers oversee operations.', icon: Lock, gradient: 'from-primary/20 to-warning/20', tips: ['Review permissions before assigning roles', 'Only owners can delete the business'] },
-    { title: 'Team Activity Tracking', description: 'Monitor team performance with metrics like response times, conversations handled, and CSAT scores.', icon: BarChart3, gradient: 'from-chart-2/20 to-chart-4/20', tips: ['Export team reports for performance reviews', 'Set SLA targets per team or agent'] },
+    { title: 'Invite your team', description: 'Open Settings → Team to add team members.', icon: UserPlus, gradient: 'from-warning/20 to-primary/20', tips: ['Enter their email and choose a role', 'You can remove a member at any time'] },
+    { title: 'Roles', description: 'Owners and admins manage settings and billing. Agents handle conversations in the Inbox.', icon: Lock, gradient: 'from-primary/20 to-warning/20', tips: ['Give admin access only to people you trust', 'Agents can still use AI reply suggestions'] },
+    { title: 'Team performance', description: 'Open Analytics → Team to see response times and conversations handled.', icon: BarChart3, gradient: 'from-chart-2/20 to-chart-4/20', tips: ['Use it in weekly check-ins', 'Set response targets in Settings → SLA'] },
   ],
 };
 
 interface VideoPlayerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  tutorial: { id: number; title: string; category: string; duration: string } | null;
+  tutorial: { id: number; title: string; category: string } | null;
   onComplete: (id: number) => void;
 }
 
@@ -120,7 +119,7 @@ export function VideoPlayerDialog({ open, onOpenChange, tutorial, onComplete }: 
 
           {/* Tips */}
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pro Tips</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tips</p>
             <ul className="space-y-1.5">
               {step.tips.map((tip, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">

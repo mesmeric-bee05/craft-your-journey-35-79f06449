@@ -101,7 +101,7 @@ export function useSupportTickets(): UseSupportTicketsReturn {
 
       toast({
         title: 'Support ticket created',
-        description: 'We will respond within 24 hours.',
+        description: 'We will respond within 1 working day.',
       });
 
       return newTicket;
