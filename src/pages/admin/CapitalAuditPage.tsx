@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import { useAdminAuditFeed } from "@/hooks/useCapital";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,6 +71,7 @@ export default function CapitalAuditPage() {
 
   return (
     <DashboardLayout>
+      <RequireAdmin>
       <Helmet><title>Capital Audit Log — Admin</title></Helmet>
       <div className="p-6 space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -79,16 +81,16 @@ export default function CapitalAuditPage() {
             </h1>
             <p className="text-muted-foreground mt-1">Complete history of Capital approvals, disbursements, and repayments.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-[240px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ACTIONS.map((a) => (
                   <SelectItem key={a} value={a}>{a === "all" ? "All actions" : a}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-[200px]" />
+            <Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full sm:w-[200px]" />
             <Button variant="outline" size="icon" onClick={() => refetch()} disabled={isRefetching}>
               <RefreshCw className={`h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
             </Button>
@@ -127,6 +129,7 @@ export default function CapitalAuditPage() {
           </Card>
         )}
       </div>
+      </RequireAdmin>
     </DashboardLayout>
   );
 }
