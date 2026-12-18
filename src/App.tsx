@@ -9,6 +9,7 @@ import { ThemeProvider } from "next-themes";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RequireOnboarding } from "@/components/auth/RequireOnboarding";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import { OfflineIndicator } from "@/pwa/OfflineIndicator";
 import { getPublicAppOrigin } from "@/lib/publicAppUrl";
 
@@ -88,6 +89,13 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => (
   <RequireAuth>
     <RequireOnboarding>{children}</RequireOnboarding>
   </RequireAuth>
+);
+
+/** Admin routes: signed in, onboarded, and an admin. Non-admins see a clear message. */
+const AdminRoute = ({ children }: { children: ReactNode }) => (
+  <ProtectedRoute>
+    <RequireAdmin>{children}</RequireAdmin>
+  </ProtectedRoute>
 );
 
 /** Handles provider callbacks that arrive at `/` with a Supabase hash. */
@@ -172,17 +180,17 @@ const App = () => (
                   <Route path="/security" element={<ProtectedRoute><SecurityDashboard /></ProtectedRoute>} />
                   <Route path="/security/findings" element={<ProtectedRoute><SecurityFindings /></ProtectedRoute>} />
                   <Route path="/bundles" element={<ProtectedRoute><Bundles /></ProtectedRoute>} />
-                  <Route path="/admin/monitoring" element={<ProtectedRoute><AdminMonitoring /></ProtectedRoute>} />
-                  <Route path="/admin/monitoring/:tab" element={<ProtectedRoute><AdminMonitoring /></ProtectedRoute>} />
-                  <Route path="/admin/health" element={<ProtectedRoute><AdminHealth /></ProtectedRoute>} />
-                  <Route path="/admin/setup" element={<ProtectedRoute><SetupChecklist /></ProtectedRoute>} />
-                  <Route path="/admin/seo" element={<ProtectedRoute><AdminSEO /></ProtectedRoute>} />
-                  <Route path="/admin/saccos" element={<ProtectedRoute><SaccoAdmin /></ProtectedRoute>} />
-                  <Route path="/admin/saccos/:id" element={<ProtectedRoute><SaccoDetail /></ProtectedRoute>} />
+                  <Route path="/admin/monitoring" element={<AdminRoute><AdminMonitoring /></AdminRoute>} />
+                  <Route path="/admin/monitoring/:tab" element={<AdminRoute><AdminMonitoring /></AdminRoute>} />
+                  <Route path="/admin/health" element={<AdminRoute><AdminHealth /></AdminRoute>} />
+                  <Route path="/admin/setup" element={<AdminRoute><SetupChecklist /></AdminRoute>} />
+                  <Route path="/admin/seo" element={<AdminRoute><AdminSEO /></AdminRoute>} />
+                  <Route path="/admin/saccos" element={<AdminRoute><SaccoAdmin /></AdminRoute>} />
+                  <Route path="/admin/saccos/:id" element={<AdminRoute><SaccoDetail /></AdminRoute>} />
                   <Route path="/capital" element={<ProtectedRoute><Capital /></ProtectedRoute>} />
-                  <Route path="/admin/capital" element={<ProtectedRoute><CapitalAdmin /></ProtectedRoute>} />
-                  <Route path="/admin/capital/audit" element={<ProtectedRoute><CapitalAuditPage /></ProtectedRoute>} />
-                  <Route path="/admin/capital/ops" element={<ProtectedRoute><CapitalOpsPage /></ProtectedRoute>} />
+                  <Route path="/admin/capital" element={<AdminRoute><CapitalAdmin /></AdminRoute>} />
+                  <Route path="/admin/capital/audit" element={<AdminRoute><CapitalAuditPage /></AdminRoute>} />
+                  <Route path="/admin/capital/ops" element={<AdminRoute><CapitalOpsPage /></AdminRoute>} />
                   <Route path="/settings/ai-assistant" element={<ProtectedRoute><ConnectAssistant /></ProtectedRoute>} />
                   <Route path="/settings/offline-test" element={<ProtectedRoute><OfflineTest /></ProtectedRoute>} />
                   <Route path="*" element={<NotFound />} />
