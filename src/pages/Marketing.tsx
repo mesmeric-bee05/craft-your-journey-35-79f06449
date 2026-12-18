@@ -11,10 +11,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, Copy, Check, Star, Clock, Loader2, Calendar, Video, Radio, ExternalLink, Users, Target, Lightbulb } from 'lucide-react';
+import { Sparkles, Copy, Check, Star, Clock, Loader2, Calendar, CalendarPlus, Video, Radio, ExternalLink, Users, Target, Lightbulb } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAIContent, AIContent } from '@/hooks/useAIContent';
 import { useCampaigns } from '@/hooks/useCampaigns';
 import { useLiveStream } from '@/hooks/useLiveStream';
+import { useCalendarEvents } from '@/hooks/useCalendarEvents';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceStrict } from 'date-fns';
 import { ContentCalendar } from '@/components/marketing/ContentCalendar';
@@ -56,6 +58,11 @@ export default function Marketing() {
   const [variants, setVariants] = useState('1');
   const [generatedContent, setGeneratedContent] = useState('');
   const [copied, setCopied] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarTitle, setCalendarTitle] = useState('');
+  const [calendarDate, setCalendarDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [calendarSaving, setCalendarSaving] = useState(false);
+  const { createEvent } = useCalendarEvents();
 
   const recentStreams = streams.filter(s => s.status === 'ended').slice(0, 3);
 
@@ -91,10 +98,51 @@ export default function Marketing() {
     }
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generatedContent);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedContent);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: 'Could not copy', description: 'Select the text and copy it manually.', variant: 'destructive' });
+    }
+  };
+
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: 'Copied to clipboard' });
+    } catch {
+      toast({ title: 'Could not copy', description: 'Select the text and copy it manually.', variant: 'destructive' });
+    }
+  };
+
+  const openCalendarDialog = () => {
+    const firstLine = generatedContent.split('\n').find((line) => line.trim())?.trim() || prompt.trim();
+    setCalendarTitle(firstLine.slice(0, 80));
+    setCalendarDate(format(new Date(), 'yyyy-MM-dd'));
+    setCalendarOpen(true);
+  };
+
+  const handleAddToCalendar = async () => {
+    if (!calendarTitle.trim()) return;
+    setCalendarSaving(true);
+    try {
+      await createEvent.mutateAsync({
+        title: calendarTitle.trim(),
+        description: generatedContent,
+        event_type: 'post',
+        all_day: true,
+        start_date: new Date(`${calendarDate}T09:00:00`).toISOString(),
+        color: '#3B82F6',
+      });
+      setCalendarOpen(false);
+      toast({ title: 'Added to calendar', description: 'Open the Calendar tab to see it.' });
+    } catch {
+      // The calendar hook shows its own error toast.
+    } finally {
+      setCalendarSaving(false);
+    }
   };
 
   return (
@@ -352,10 +400,19 @@ export default function Marketing() {
                       <div className="p-4 rounded-lg bg-muted min-h-[200px] whitespace-pre-wrap">
                         {generatedContent}
                       </div>
-                      <div className="flex gap-2">
+                      {contentType === 'sms' && (
+                        <p className={`text-xs ${generatedContent.length > 160 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          {generatedContent.length} characters {generatedContent.length > 160 ? '— over the 160 SMS limit' : '— fits one SMS'}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
                         <Button variant="outline" onClick={handleCopy} className="flex-1">
                           {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
                           {copied ? 'Copied!' : 'Copy'}
+                        </Button>
+                        <Button variant="outline" onClick={openCalendarDialog} className="flex-1">
+                          <CalendarPlus className="w-4 h-4 mr-2" />
+                          Add to calendar
                         </Button>
                         <Button variant="outline" onClick={() => setGeneratedContent('')}>
                           Clear
@@ -398,12 +455,25 @@ export default function Marketing() {
                           </div>
                           <p className="text-sm text-muted-foreground mb-2">Prompt: {item.prompt}</p>
                           <p className="text-sm whitespace-pre-wrap">{item.content}</p>
-                          <div className="flex items-center gap-2 mt-3">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <button key={star} onClick={() => rateContent(item.id, star)}>
-                                <Star className={`w-4 h-4 ${item.rating && item.rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
-                              </button>
-                            ))}
+                          <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
+                            <div className="flex items-center gap-2">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button key={star} onClick={() => rateContent(item.id, star)} aria-label={`Rate ${star} stars`}>
+                                  <Star className={`w-4 h-4 ${item.rating && item.rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {item.is_used && <Badge variant="secondary">Used</Badge>}
+                              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => copyText(item.content)}>
+                                <Copy className="w-3 h-3" /> Copy
+                              </Button>
+                              {!item.is_used && (
+                                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => markAsUsed(item.id)}>
+                                  <Check className="w-3 h-3" /> Mark as used
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -608,6 +678,31 @@ export default function Marketing() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add to content calendar</DialogTitle>
+            <DialogDescription>The generated content is saved in the event description.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="calendar-title">Event title</Label>
+              <Input id="calendar-title" value={calendarTitle} onChange={(e) => setCalendarTitle(e.target.value)} maxLength={200} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="calendar-date">Date</Label>
+              <Input id="calendar-date" type="date" value={calendarDate} onChange={(e) => setCalendarDate(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCalendarOpen(false)}>Cancel</Button>
+            <Button onClick={handleAddToCalendar} disabled={calendarSaving || !calendarTitle.trim()}>
+              {calendarSaving ? 'Saving...' : 'Add to calendar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
