@@ -225,6 +225,10 @@ export function RafikiChat() {
           setVoiceError('I did not hear anything. Tap the microphone and try again.');
         } else if (code === 'language-not-supported') {
           setVoiceError('This browser does not support the selected voice language. Try English (Kenya).');
+        } else if (code === 'audio-capture') {
+          setVoiceError('No microphone was found. Check that your device has a microphone and try again.');
+        } else if (code === 'network') {
+          setVoiceError('Voice input needs an internet connection. Check your connection and try again.');
         } else if (code !== 'aborted') {
           setVoiceError('Voice input stopped. Tap the microphone to try again.');
         }
