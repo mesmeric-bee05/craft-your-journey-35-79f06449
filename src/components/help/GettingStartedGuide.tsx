@@ -13,11 +13,11 @@ const STORAGE_KEY = 'smartreach_onboarding_steps';
 
 const steps = [
   { id: 1, title: 'Set up your business profile', description: 'Add your business name, logo, and contact details to get started.', icon: Settings, route: '/settings', duration: '2 min' },
-  { id: 2, title: 'Connect your social channels', description: 'Link WhatsApp, Instagram, Facebook, and other messaging platforms.', icon: Share2, route: '/settings', duration: '5 min' },
+  { id: 2, title: 'Connect your social channels', description: 'Open Settings → Channels to connect WhatsApp, Instagram, Facebook and more.', icon: Share2, route: '/settings', duration: '5 min' },
   { id: 3, title: 'Explore the Social Inbox', description: 'Manage all customer conversations from one unified inbox.', icon: MessageSquare, route: '/inbox', duration: '3 min' },
   { id: 4, title: 'Create AI-powered marketing content', description: 'Use AI to generate social posts, emails, and ad copy instantly.', icon: Sparkles, route: '/marketing', duration: '5 min' },
   { id: 5, title: 'Invite your team', description: 'Add team members and assign roles to collaborate effectively.', icon: Users, route: '/settings', duration: '3 min' },
-  { id: 6, title: 'Set up M-Pesa payments', description: 'Enable mobile payments to receive funds from your customers.', icon: Wallet, route: '/payments', duration: '5 min' },
+  { id: 6, title: 'Set up M-Pesa payments', description: 'Send M-Pesa prompts and see your wallet balance on the Till page.', icon: Wallet, route: '/till', duration: '5 min' },
 ];
 
 export function GettingStartedGuide() {

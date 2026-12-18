@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { Mail, Phone, Clock, CheckCircle2, Send } from 'lucide-react';
+import { Clock, CheckCircle2, Send, MessageSquare } from 'lucide-react';
 import { useSupportTickets } from '@/hooks/useSupportTickets';
 import { useToast } from '@/hooks/use-toast';
 
@@ -24,11 +24,11 @@ export function HelpContactSection() {
     if (!ticketForm.subject || !ticketForm.description) return;
     setSubmitting(true);
     try {
-      await createTicket(ticketForm);
-      toast({ title: 'Support ticket created', description: 'We will get back to you within 24 hours.' });
-      setTicketForm({ subject: '', description: '', category: 'general', priority: 'normal' });
-    } catch {
-      toast({ title: 'Error', description: 'Failed to create support ticket.', variant: 'destructive' });
+      const ticket = await createTicket(ticketForm);
+      if (ticket) {
+        toast({ title: 'Support ticket created', description: 'We will get back to you within 1 working day.' });
+        setTicketForm({ subject: '', description: '', category: 'general', priority: 'normal' });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -39,7 +39,7 @@ export function HelpContactSection() {
       <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Submit a Support Ticket</CardTitle>
-          <CardDescription>Describe your issue and our team will respond within 24 hours</CardDescription>
+          <CardDescription>Describe your issue and the SmartReach support team will reply within 1 working day</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmitTicket} className="space-y-4">
@@ -87,27 +87,22 @@ export function HelpContactSection() {
 
       <div className="space-y-6">
         <Card>
-          <CardHeader><CardTitle className="text-lg">Contact Information</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">How support works</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0"><Mail className="w-5 h-5 text-primary" /></div>
-              <div><p className="font-medium">Email Support</p><p className="text-sm text-muted-foreground">support@smartreach.ai</p></div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center flex-shrink-0"><Phone className="w-5 h-5 text-success" /></div>
-              <div><p className="font-medium">Phone Support</p><p className="text-sm text-muted-foreground">+254 700 000 000</p></div>
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0"><MessageSquare className="w-5 h-5 text-primary" /></div>
+              <div><p className="font-medium">Support tickets</p><p className="text-sm text-muted-foreground">Your ticket goes to the SmartReach support team. We reply within 1 working day.</p></div>
             </div>
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center flex-shrink-0"><Clock className="w-5 h-5 text-warning" /></div>
-              <div><p className="font-medium">Business Hours</p><p className="text-sm text-muted-foreground">Mon - Fri: 8am - 6pm EAT</p></div>
+              <div><p className="font-medium">Business hours</p><p className="text-sm text-muted-foreground">Mon - Fri: 8am - 6pm EAT</p></div>
             </div>
           </CardContent>
         </Card>
         <Card className="bg-gradient-primary text-primary-foreground">
           <CardContent className="p-6">
-            <div className="flex items-center gap-3 mb-3"><CheckCircle2 className="w-6 h-6" /><span className="font-semibold">Premium Support</span></div>
-            <p className="text-sm text-primary-foreground/90 mb-4">Get priority support with faster response times and dedicated assistance.</p>
-            <Button variant="secondary" size="sm">Upgrade Plan</Button>
+            <div className="flex items-center gap-3 mb-3"><CheckCircle2 className="w-6 h-6" /><span className="font-semibold">Need a quick answer?</span></div>
+            <p className="text-sm text-primary-foreground/90">Use the AI help assistant button at the bottom right of this page for instant answers about the platform.</p>
           </CardContent>
         </Card>
       </div>
