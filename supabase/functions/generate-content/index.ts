@@ -24,32 +24,25 @@ import { logError, logSecurityEvent, internalError } from "../_shared/errors.ts"
 import { getCorsHeaders, secureResponse } from "../_shared/security-headers.ts";
 import { createChatCompletion } from "../_shared/ai-provider.ts";
 
-/** Content types that benefit from the stronger model and a larger budget. */
-const FULL_MODEL_TYPES = new Set([
-  "blog", "email", "ad_copy", "forecast", "analysis",
-  "content_plan", "video_script", "poster_flyer",
-  "google_business_post", "promo_offer", "product_launch",
-]);
-
 /** Base output token budget for each content type (before version scaling). */
 const BASE_TOKEN_BUDGETS: Record<string, number> = {
-  content_plan: 2200,
-  blog: 1800,
-  video_script: 1200,
-  email: 900,
-  ad_copy: 800,
-  forecast: 700,
-  analysis: 700,
-  photo_tips: 700,
-  poster_flyer: 700,
-  google_business_post: 700,
-  promo_offer: 600,
-  product_launch: 600,
-  social_post: 600,
-  caption: 600,
-  description: 600,
-  sms: 400,
-  hashtags: 300,
+  content_plan: 1500,
+  blog: 1400,
+  video_script: 900,
+  email: 750,
+  ad_copy: 700,
+  forecast: 650,
+  analysis: 650,
+  photo_tips: 600,
+  poster_flyer: 650,
+  google_business_post: 600,
+  promo_offer: 550,
+  product_launch: 550,
+  social_post: 550,
+  caption: 500,
+  description: 550,
+  sms: 300,
+  hashtags: 250,
 };
 
 /** Removes wrapping code fences and normalises trailing spaces. */
@@ -166,7 +159,7 @@ serve(async (req) => {
       description: `Format: product or service description, ready for a catalogue, WhatsApp Business catalogue or website. Open with one line that names who it is for and why it helps. Then give three to five benefit-led points or tight prose with concrete details from the brief. Close with one call to action. Aim for 60 to 140 words unless the brief asks otherwise.`,
       email: `Format: marketing email in plain text. Start with a line that begins "Subject:" and is under 60 characters, then a short preview line. Write a personal body of about 120 to 220 words in short paragraphs, with one clear call to action. End with a sign-off using [Your name] and [Business name] if the owner did not give them.`,
       sms: `Format: SMS. Strict maximum of 160 characters including spaces, the business name and any call to action. No line breaks and no markdown. Put the key point first. Use emoji only if the emoji setting allows it and the total stays within 160 characters. If the brief has too many details for 160 characters, keep the strongest one and use a placeholder for the rest.`,
-      blog: `Format: blog post in plain text. Give a specific, useful title on the first line. Add a short intro hook, then three to five sections with simple plain-text subheadings on their own lines. Use practical Kenyan examples and details from the brief. End with a short takeaway or call to action. Aim for 450 to 700 words unless the brief asks otherwise.`,
+      blog: `Format: blog post in plain text. Give a specific, useful title on the first line. Add a short intro hook, then three to five sections with simple plain-text subheadings on their own lines. Use practical Kenyan examples and details from the brief. End with a short takeaway or call to action. Aim for 400 to 550 words unless the brief asks otherwise.`,
       ad_copy: `Format: advertising copy. Lead with the customer's problem or desire, back it with one concrete proof point or detail from the brief, and end with a specific call to action. When a platform is chosen, follow its limits and offer two or three short headline options under 40 characters each, labelled as headlines.`,
       hashtags: `Format: hashtags only. Give 5 to 12 relevant hashtags on one line, separated by single spaces. Mix broad tags such as #Kenya and #Nairobi, niche tags for the product or service, and local tags when the brief names a place. Every tag starts with #, has no spaces or punctuation inside, and no tag repeats. No explanations.`,
       social_post: `Format: a general social media post for Facebook, WhatsApp status, Instagram or LinkedIn. Start with a scroll-stopping first line. Follow with two or three short lines that give one benefit, one concrete detail from the brief and one clear next step. Add up to three relevant hashtags at the end only if they help. Aim for 40 to 110 words unless the brief asks otherwise.`,
@@ -175,7 +168,7 @@ serve(async (req) => {
       product_launch: `Format: a new product or service launch announcement. Open with what is new and who it is for. Give two or three concrete benefits or details from the brief. Say how to get it and where to find out more, using [placeholders] for missing price or contact details. Close with one clear call to action. Aim for 50 to 120 words.`,
       video_script: `Format: a short video script for TikTok, Instagram Reels or YouTube Shorts, 20 to 45 seconds. Give a punchy hook in the first two seconds. Then write 3 to 5 numbered scenes. For each scene give the on-screen action or shot, the spoken words, and any short on-screen text. Keep spoken lines short and natural for the selected language and register. End with one clear call to action. Plain text only.`,
       google_business_post: `Format: a Google Business Profile update. Write 40 to 100 words that sound local and helpful. State one clear update, offer or reason to visit, mention the area served only if the brief gives it, and end with one clear call to action. Use no hashtags and no keyword stuffing. Plain text only.`,
-      content_plan: `Format: a 7-day social media content plan in plain text. Give a short plan title on the first line. Then list Day 1 to Day 7. For each day give: the content type or format, a specific post idea or hook based on the brief, the best platform, and one call to action. Mix educational, promotional, behind-the-scenes, social proof (using real facts only) and engagement posts. Make each day different and practical for a busy owner to make with a phone. If the brief does not give a product or service, use a [placeholder] instead of inventing one.`,
+      content_plan: `Format: a 7-day social media content plan in plain text. Give a short plan title on the first line. Then list Day 1 to Day 7. For each day give: the content type or format, a specific post idea or hook based on the brief, the best platform, and one call to action. Mix educational, promotional, behind-the-scenes, social proof (using real facts only) and engagement posts. Make each day different and practical for a busy owner to make with a phone. If the brief does not give a product or service, use a [placeholder] instead of inventing one. Keep each day to two short lines.`,
       forecast: `Format: a concise inventory and demand analysis in plain text. Answer each numbered request in the brief in order, using short labelled points. Use only the business's own data from the brief. State any assumption clearly. Never invent numbers, sales figures or dates. Use KES for money.`,
       analysis: `Format: a concise business or competitor analysis in plain text. Answer each numbered request in the brief in order, using short labelled points. Give specific, testable actions instead of general advice. Use Kenyan market context. Never invent data or figures.`,
       photo_tips: `Format: practical product photography guidance in plain text. Give the requested number of numbered tips for phone cameras. Cover lighting, angle, background, styling and composition where they matter. Keep each tip concrete and short.`,
@@ -268,14 +261,13 @@ serve(async (req) => {
     }
     const userContent = briefParts.join("\n\n");
 
-    // Longer pieces use the stronger model and need more room; short social
-    // copy stays on the fast model so screens answer quickly.
-    const useFullModel = FULL_MODEL_TYPES.has(resolvedContentType);
-    const baseTokens = BASE_TOKEN_BUDGETS[resolvedContentType] ?? 600;
-    const tokenBudget = Math.min(2600, Math.round(baseTokens * (1 + 0.8 * (variants - 1))));
+    // Every format uses the fast lite model. Google's free flash tier can queue
+    // for a minute or more; the lite model keeps every screen responsive.
+    const baseTokens = BASE_TOKEN_BUDGETS[resolvedContentType] ?? 550;
+    const tokenBudget = Math.min(2200, Math.round(baseTokens * (1 + 0.8 * (variants - 1))));
 
     const request = {
-      model: useFullModel ? 'google/gemini-2.5-flash' : 'google/gemini-2.5-flash-lite',
+      model: 'google/gemini-2.5-flash-lite',
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userContent }
