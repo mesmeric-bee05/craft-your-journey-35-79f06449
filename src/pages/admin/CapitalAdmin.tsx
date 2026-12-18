@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { Helmet } from "react-helmet-async";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import {
   useCapitalAdminQueue,
   useApproveApplication,
@@ -65,6 +66,7 @@ export default function CapitalAdmin() {
 
   return (
     <DashboardLayout>
+      <RequireAdmin>
       <Helmet><title>Capital Review Queue — Admin</title></Helmet>
       <div className="p-6 space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -74,7 +76,7 @@ export default function CapitalAdmin() {
             </h1>
             <p className="text-muted-foreground mt-1">Approve or reject pending SmartReach Capital applications.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
               <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -214,6 +216,7 @@ export default function CapitalAdmin() {
           );
         })}
       </div>
+      </RequireAdmin>
     </DashboardLayout>
   );
 }
