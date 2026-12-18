@@ -31,11 +31,17 @@ export const GenerateContentSchema = z.object({
     .max(5000, 'Prompt must be under 5000 characters')
     .transform(val => val.trim()),
   contentType: z.enum([
-    'caption', 'description', 'email', 'sms',
+    'caption', 'social_post', 'description', 'email', 'sms',
     'blog', 'ad_copy', 'hashtags',
+    'poster_flyer', 'promo_offer', 'product_launch',
+    'video_script', 'google_business_post', 'content_plan',
     // Analysis/advice helpers used by Inventory, Competitors and Vision screens.
     'forecast', 'analysis', 'photo_tips'
   ]).optional().default('caption'),
+  // Business goal token. Selects a fixed server-owned instruction; never copied.
+  goal: z.enum([
+    'awareness', 'sales', 'leads', 'engagement', 'trust', 'retention'
+  ]).optional(),
   language: z.enum(['en', 'sw', 'sheng', 'kenglish']).optional().default('en'),
   tone: z.enum([
     'professional', 'casual', 'friendly',
