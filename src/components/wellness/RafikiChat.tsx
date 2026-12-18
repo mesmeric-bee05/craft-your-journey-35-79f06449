@@ -419,7 +419,7 @@ export function RafikiChat() {
                 {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </Button>
             )}
-            <Button size="icon" onClick={() => sendMessage()} disabled={(!input.trim() && !listening) || loading} aria-label="Send message">
+            <Button size="icon" onClick={() => sendMessage()} disabled={!input.trim() || loading || listening} aria-label="Send message">
               <Send className="w-4 h-4" />
             </Button>
           </div>
