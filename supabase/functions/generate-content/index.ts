@@ -25,7 +25,32 @@ import { getCorsHeaders, secureResponse } from "../_shared/security-headers.ts";
 import { createChatCompletion } from "../_shared/ai-provider.ts";
 
 /** Content types that benefit from the stronger model and a larger budget. */
-const FULL_MODEL_TYPES = new Set(["blog", "email", "ad_copy", "forecast", "analysis"]);
+const FULL_MODEL_TYPES = new Set([
+  "blog", "email", "ad_copy", "forecast", "analysis",
+  "content_plan", "video_script", "poster_flyer",
+  "google_business_post", "promo_offer", "product_launch",
+]);
+
+/** Base output token budget for each content type (before version scaling). */
+const BASE_TOKEN_BUDGETS: Record<string, number> = {
+  content_plan: 2200,
+  blog: 1800,
+  video_script: 1200,
+  email: 900,
+  ad_copy: 800,
+  forecast: 700,
+  analysis: 700,
+  photo_tips: 700,
+  poster_flyer: 700,
+  google_business_post: 700,
+  promo_offer: 600,
+  product_launch: 600,
+  social_post: 600,
+  caption: 600,
+  description: 600,
+  sms: 400,
+  hashtags: 300,
+};
 
 /** Removes wrapping code fences and normalises trailing spaces. */
 function cleanOutput(raw: string, contentType: string): string {
@@ -89,7 +114,7 @@ serve(async (req) => {
     if (!validation.success) return validation.error!;
 
     const {
-      prompt, contentType, language, tone, platform,
+      prompt, contentType, language, tone, platform, goal,
       audience, details, cta, keywords, emoji, length, variants
     } = validation.data!;
 
@@ -118,6 +143,14 @@ serve(async (req) => {
     systemPrompt += ` Use plain text ready to paste: no markdown bold, headings or bullet symbols in social captions, SMS or emails unless the content type asks for them.`;
     systemPrompt += ` Do not use all capital letters except for a short emphasis.`;
 
+    systemPrompt += ` Cultural intelligence for Kenya:`;
+    systemPrompt += ` Write like a trusted Kenyan marketer who knows the customer's daily life: family, faith, community, the hustle, trust and value for money.`;
+    systemPrompt += ` Show respect for elders, women and men, people of every county, faith, tribe and income level. Never use stereotypes, tribal jokes or assumptions about any group.`;
+    systemPrompt += ` Use a Kenyan reference, proverb, season or place only when it fits naturally and is accurate. Do not force slang, Sheng or proverbs into every piece.`;
+    systemPrompt += ` Treat faith and cultural holidays with respect and never use them to pressure a sale.`;
+    systemPrompt += ` Kenyan English should sound natural and confident, not copied from American or British slang. Swahili must be accurate, polite and right for business.`;
+    systemPrompt += ` Practical local habits, only when they truly apply: WhatsApp orders, M-Pesa or till payments, boda deliveries, estate and market names, end-month paydays and school terms.`;
+
     systemPrompt += ` Honesty and safety:`;
     systemPrompt += ` Never invent facts. Do not make up prices, phone numbers, addresses, offers, dates, statistics, awards, reviews or guarantees that the user did not give.`;
     systemPrompt += ` If a detail is missing, leave a clearly marked placeholder in square brackets in the same language as the register, for example [add price] or [add phone number] in English, and [weka bei] or [weka namba ya simu] in Swahili.`;
@@ -136,6 +169,13 @@ serve(async (req) => {
       blog: `Format: blog post in plain text. Give a specific, useful title on the first line. Add a short intro hook, then three to five sections with simple plain-text subheadings on their own lines. Use practical Kenyan examples and details from the brief. End with a short takeaway or call to action. Aim for 450 to 700 words unless the brief asks otherwise.`,
       ad_copy: `Format: advertising copy. Lead with the customer's problem or desire, back it with one concrete proof point or detail from the brief, and end with a specific call to action. When a platform is chosen, follow its limits and offer two or three short headline options under 40 characters each, labelled as headlines.`,
       hashtags: `Format: hashtags only. Give 5 to 12 relevant hashtags on one line, separated by single spaces. Mix broad tags such as #Kenya and #Nairobi, niche tags for the product or service, and local tags when the brief names a place. Every tag starts with #, has no spaces or punctuation inside, and no tag repeats. No explanations.`,
+      social_post: `Format: a general social media post for Facebook, WhatsApp status, Instagram or LinkedIn. Start with a scroll-stopping first line. Follow with two or three short lines that give one benefit, one concrete detail from the brief and one clear next step. Add up to three relevant hashtags at the end only if they help. Aim for 40 to 110 words unless the brief asks otherwise.`,
+      poster_flyer: `Format: copy for a poster, flyer or banner. Line 1: a headline of 8 words or fewer. Line 2: a supporting line of 12 words or fewer. Then 2 to 4 short, scannable details (offer, price, location, date, contact) using only facts from the brief. End with one clear call to action. No paragraphs of prose. Plain text lines only.`,
+      promo_offer: `Format: a promotion or offer announcement. Lead with the customer benefit, state the offer exactly as the owner gave it, and add one honest reason to act now only if the brief gives a real deadline or limit. If a term or date is missing, use a [placeholder]. End with one clear next step. Aim for 40 to 90 words.`,
+      product_launch: `Format: a new product or service launch announcement. Open with what is new and who it is for. Give two or three concrete benefits or details from the brief. Say how to get it and where to find out more, using [placeholders] for missing price or contact details. Close with one clear call to action. Aim for 50 to 120 words.`,
+      video_script: `Format: a short video script for TikTok, Instagram Reels or YouTube Shorts, 20 to 45 seconds. Give a punchy hook in the first two seconds. Then write 3 to 5 numbered scenes. For each scene give the on-screen action or shot, the spoken words, and any short on-screen text. Keep spoken lines short and natural for the selected language and register. End with one clear call to action. Plain text only.`,
+      google_business_post: `Format: a Google Business Profile update. Write 40 to 100 words that sound local and helpful. State one clear update, offer or reason to visit, mention the area served only if the brief gives it, and end with one clear call to action. Use no hashtags and no keyword stuffing. Plain text only.`,
+      content_plan: `Format: a 7-day social media content plan in plain text. Give a short plan title on the first line. Then list Day 1 to Day 7. For each day give: the content type or format, a specific post idea or hook based on the brief, the best platform, and one call to action. Mix educational, promotional, behind-the-scenes, social proof (using real facts only) and engagement posts. Make each day different and practical for a busy owner to make with a phone. If the brief does not give a product or service, use a [placeholder] instead of inventing one.`,
       forecast: `Format: a concise inventory and demand analysis in plain text. Answer each numbered request in the brief in order, using short labelled points. Use only the business's own data from the brief. State any assumption clearly. Never invent numbers, sales figures or dates. Use KES for money.`,
       analysis: `Format: a concise business or competitor analysis in plain text. Answer each numbered request in the brief in order, using short labelled points. Give specific, testable actions instead of general advice. Use Kenyan market context. Never invent data or figures.`,
       photo_tips: `Format: practical product photography guidance in plain text. Give the requested number of numbered tips for phone cameras. Cover lighting, angle, background, styling and composition where they matter. Keep each tip concrete and short.`,
@@ -152,6 +192,19 @@ serve(async (req) => {
       urgent: 'Tone: urgent and action-driving, honest and never pushy.',
     };
     systemPrompt += ` ${TONE_INSTRUCTIONS[tone ?? 'professional'] ?? TONE_INSTRUCTIONS.professional}`;
+
+    // Business goal (fixed strings only)
+    const GOAL_INSTRUCTIONS: Record<string, string> = {
+      awareness: 'Goal: make the brand known. Lead with a memorable, shareable idea and one clear reason to remember the business.',
+      sales: 'Goal: drive a sale now. Make the offer clear, give one strong honest reason to buy today, and make the next step easy.',
+      leads: 'Goal: get enquiries. Invite the reader to ask a question, send a message or call, and make it low-friction.',
+      engagement: 'Goal: start a conversation. Ask one easy, relevant question or invite a quick opinion.',
+      trust: 'Goal: build trust. Use concrete proof, honest details or good service; never invent reviews, ratings or awards.',
+      retention: 'Goal: bring existing customers back. Reward their loyalty and give one simple reason to return.',
+    };
+    if (goal) {
+      systemPrompt += ` ${GOAL_INSTRUCTIONS[goal] ?? ''}`;
+    }
 
     // Language and register. Fixed server-owned strings only; the caller's
     // language token selects one register, it is never copied into the prompt.
@@ -218,14 +271,8 @@ serve(async (req) => {
     // Longer pieces use the stronger model and need more room; short social
     // copy stays on the fast model so screens answer quickly.
     const useFullModel = FULL_MODEL_TYPES.has(resolvedContentType);
-    const baseTokens = resolvedContentType === 'blog'
-      ? 1800
-      : resolvedContentType === 'email'
-        ? 900
-        : (resolvedContentType === 'ad_copy' || resolvedContentType === 'forecast' || resolvedContentType === 'analysis' || resolvedContentType === 'photo_tips')
-          ? 700
-          : 600;
-    const tokenBudget = Math.min(2400, Math.round(baseTokens * (1 + 0.8 * (variants - 1))));
+    const baseTokens = BASE_TOKEN_BUDGETS[resolvedContentType] ?? 600;
+    const tokenBudget = Math.min(2600, Math.round(baseTokens * (1 + 0.8 * (variants - 1))));
 
     const request = {
       model: useFullModel ? 'google/gemini-2.5-flash' : 'google/gemini-2.5-flash-lite',
