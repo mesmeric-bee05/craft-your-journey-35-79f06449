@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import {
   useCapitalWebhookEvents,
   useFailedDisbursements,
@@ -100,6 +101,7 @@ export default function CapitalOpsPage() {
 
   return (
     <DashboardLayout>
+      <RequireAdmin>
       <Helmet><title>Capital Operations — Admin</title></Helmet>
       <div className="p-6 space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -333,6 +335,7 @@ export default function CapitalOpsPage() {
           </TabsContent>
         </Tabs>
       </div>
+      </RequireAdmin>
     </DashboardLayout>
   );
 }
