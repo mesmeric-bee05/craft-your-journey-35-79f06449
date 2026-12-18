@@ -191,10 +191,10 @@ export function AddEditProductDialog({ open, onOpenChange, product, suppliers, o
             <FormField control={form.control} name="supplier_id" render={({ field }) => (
               <FormItem>
                 <FormLabel>Supplier</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select value={field.value || 'none'} onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}>
                   <FormControl><SelectTrigger><SelectValue placeholder="Select supplier (optional)" /></SelectTrigger></FormControl>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
