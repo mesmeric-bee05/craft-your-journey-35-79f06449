@@ -8,10 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, Copy, Check, Star, Clock, Loader2, Calendar, Video, Radio, ExternalLink, Users } from 'lucide-react';
+import { Sparkles, Copy, Check, Star, Clock, Loader2, Calendar, Video, Radio, ExternalLink, Users, Target, Lightbulb } from 'lucide-react';
 import { useAIContent, AIContent } from '@/hooks/useAIContent';
 import { useCampaigns } from '@/hooks/useCampaigns';
 import { useLiveStream } from '@/hooks/useLiveStream';
@@ -19,6 +19,20 @@ import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceStrict } from 'date-fns';
 import { ContentCalendar } from '@/components/marketing/ContentCalendar';
 import { CreateCampaignDialog } from '@/components/marketing/CreateCampaignDialog';
+
+type ContentType = AIContent['content_type'];
+type MarketingGoal = 'awareness' | 'sales' | 'leads' | 'engagement' | 'trust' | 'retention';
+
+const QUICK_STARTS: { label: string; contentType: ContentType; prompt: string }[] = [
+  { label: 'Weekend offer', contentType: 'promo_offer', prompt: 'Announce a weekend offer for my business. Use only the details I give you: [product or service, offer, price, dates, location, how to order].' },
+  { label: 'New arrival', contentType: 'product_launch', prompt: 'Announce our new arrival: [product name], for [who it is for], at [price]. Available at [location or delivery] and orders through [phone or WhatsApp].' },
+  { label: 'Social post', contentType: 'social_post', prompt: 'Write a social post about [topic or product] for my customers in [town or estate].' },
+  { label: 'SMS to customers', contentType: 'sms', prompt: 'Write a short SMS to customers about [offer or news]. Keep it under 160 characters.' },
+  { label: 'Ads for my business', contentType: 'ad_copy', prompt: 'Write ad copy for [platform] to sell [product or service]. Main benefit: [benefit].' },
+  { label: 'Reels / TikTok script', contentType: 'video_script', prompt: 'Write a short video script about [product or tip].' },
+  { label: 'Poster or flyer', contentType: 'poster_flyer', prompt: 'Write poster copy for [event, offer or product].' },
+  { label: '7-day content plan', contentType: 'content_plan', prompt: 'Plan one week of posts for my business: [what you sell, where you are, who your customers are].' },
+];
 
 export default function Marketing() {
   const navigate = useNavigate();
@@ -28,10 +42,11 @@ export default function Marketing() {
   const { toast } = useToast();
   
   const [prompt, setPrompt] = useState('');
-  const [contentType, setContentType] = useState<AIContent['content_type']>('caption');
+  const [contentType, setContentType] = useState<ContentType>('caption');
   const [language, setLanguage] = useState('en');
   const [tone, setTone] = useState('professional');
   const [platform, setPlatform] = useState('');
+  const [goal, setGoal] = useState<MarketingGoal | ''>('');
   const [audience, setAudience] = useState('');
   const [details, setDetails] = useState('');
   const [cta, setCta] = useState('');
@@ -43,6 +58,11 @@ export default function Marketing() {
   const [copied, setCopied] = useState(false);
 
   const recentStreams = streams.filter(s => s.status === 'ended').slice(0, 3);
+
+  const applyQuickStart = (start: typeof QUICK_STARTS[number]) => {
+    setContentType(start.contentType);
+    setPrompt(start.prompt);
+  };
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
@@ -56,6 +76,7 @@ export default function Marketing() {
       language,
       tone,
       platform: platform || undefined,
+      goal: goal || undefined,
       audience: audience.trim() || undefined,
       details: details.trim() || undefined,
       cta: cta.trim() || undefined,
@@ -112,19 +133,54 @@ export default function Marketing() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Content Type</Label>
-                    <Select value={contentType} onValueChange={(v) => setContentType(v as AIContent['content_type'])}>
+                    <Label>What do you want to create?</Label>
+                    <Select value={contentType} onValueChange={(v) => setContentType(v as ContentType)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="caption">Social Media Caption</SelectItem>
-                        <SelectItem value="description">Product Description</SelectItem>
-                        <SelectItem value="email">Marketing Email</SelectItem>
-                        <SelectItem value="sms">SMS Message</SelectItem>
-                        <SelectItem value="blog">Blog Post</SelectItem>
-                        <SelectItem value="ad_copy">Ad Copy</SelectItem>
-                        <SelectItem value="hashtags">Hashtags</SelectItem>
+                        <SelectGroup>
+                          <SelectLabel>Social media</SelectLabel>
+                          <SelectItem value="caption">Social media caption</SelectItem>
+                          <SelectItem value="social_post">General social post</SelectItem>
+                          <SelectItem value="video_script">Video script (Reels / TikTok)</SelectItem>
+                          <SelectItem value="hashtags">Hashtags</SelectItem>
+                        </SelectGroup>
+                        <SelectGroup>
+                          <SelectLabel>Ads and offers</SelectLabel>
+                          <SelectItem value="ad_copy">Ad copy</SelectItem>
+                          <SelectItem value="promo_offer">Promotion or offer</SelectItem>
+                          <SelectItem value="product_launch">New product launch</SelectItem>
+                          <SelectItem value="poster_flyer">Poster or flyer copy</SelectItem>
+                        </SelectGroup>
+                        <SelectGroup>
+                          <SelectLabel>Direct and long-form</SelectLabel>
+                          <SelectItem value="sms">SMS (160 characters)</SelectItem>
+                          <SelectItem value="email">Marketing email</SelectItem>
+                          <SelectItem value="description">Product description</SelectItem>
+                          <SelectItem value="blog">Blog post</SelectItem>
+                          <SelectItem value="google_business_post">Google Business post</SelectItem>
+                          <SelectItem value="content_plan">7-day content plan</SelectItem>
+                        </SelectGroup>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5 text-primary" />
+                      Quick start
+                    </Label>
+                    <div className="flex flex-wrap gap-2">
+                      {QUICK_STARTS.map((start) => (
+                        <button
+                          key={start.label}
+                          type="button"
+                          onClick={() => applyQuickStart(start)}
+                          className="px-2.5 py-1 rounded-full text-xs border border-border bg-muted/40 hover:bg-muted transition-colors"
+                        >
+                          {start.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
@@ -156,20 +212,37 @@ export default function Marketing() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label>Platform (optional)</Label>
-                    <Select value={platform || 'general'} onValueChange={(v) => setPlatform(v === 'general' ? '' : v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="general">Any / general</SelectItem>
-                        <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                        <SelectItem value="instagram">Instagram</SelectItem>
-                        <SelectItem value="facebook">Facebook</SelectItem>
-                        <SelectItem value="tiktok">TikTok</SelectItem>
-                        <SelectItem value="twitter">Twitter / X</SelectItem>
-                        <SelectItem value="email">Email</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Platform (optional)</Label>
+                      <Select value={platform || 'general'} onValueChange={(v) => setPlatform(v === 'general' ? '' : v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="general">Any / general</SelectItem>
+                          <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                          <SelectItem value="instagram">Instagram</SelectItem>
+                          <SelectItem value="facebook">Facebook</SelectItem>
+                          <SelectItem value="tiktok">TikTok</SelectItem>
+                          <SelectItem value="twitter">Twitter / X</SelectItem>
+                          <SelectItem value="email">Email</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-1.5"><Target className="w-3.5 h-3.5 text-primary" /> Goal (optional)</Label>
+                      <Select value={goal || 'no-goal'} onValueChange={(v) => setGoal(v === 'no-goal' ? '' : (v as MarketingGoal))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="no-goal">No specific goal</SelectItem>
+                          <SelectItem value="awareness">Get noticed</SelectItem>
+                          <SelectItem value="sales">Drive sales</SelectItem>
+                          <SelectItem value="leads">Get enquiries</SelectItem>
+                          <SelectItem value="engagement">Start conversations</SelectItem>
+                          <SelectItem value="trust">Build trust</SelectItem>
+                          <SelectItem value="retention">Bring customers back</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
                   <div className="space-y-2">

@@ -11,7 +11,7 @@ export interface AIContent {
   user_id: string;
   prompt: string;
   content: string;
-  content_type: 'caption' | 'description' | 'email' | 'sms' | 'blog' | 'ad_copy' | 'hashtags' | 'forecast' | 'analysis' | 'photo_tips';
+  content_type: 'caption' | 'social_post' | 'description' | 'email' | 'sms' | 'blog' | 'ad_copy' | 'hashtags' | 'poster_flyer' | 'promo_offer' | 'product_launch' | 'video_script' | 'google_business_post' | 'content_plan' | 'forecast' | 'analysis' | 'photo_tips';
   language: string;
   tone: string;
   platform: string | null;
@@ -27,6 +27,7 @@ interface GenerateContentParams {
   language?: string;
   tone?: string;
   platform?: string;
+  goal?: 'awareness' | 'sales' | 'leads' | 'engagement' | 'trust' | 'retention';
   audience?: string;
   details?: string;
   cta?: string;
@@ -104,6 +105,7 @@ export function useAIContent(): UseAIContentReturn {
           language: params.language || 'en',
           tone: params.tone || 'professional',
           platform: params.platform || undefined,
+          goal: params.goal || undefined,
           audience: params.audience?.trim() || undefined,
           details: params.details?.trim() || undefined,
           cta: params.cta?.trim() || undefined,
