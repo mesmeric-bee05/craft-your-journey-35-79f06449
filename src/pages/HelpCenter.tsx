@@ -16,7 +16,8 @@ import {
   ArrowRight, Play, CheckCircle, ExternalLink,
 } from 'lucide-react';
 import { useFAQs } from '@/hooks/useFAQs';
-import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { SUPABASE_PROJECT_ID, SUPABASE_URL } from '@/lib/supabaseConfig';
 import { AIChatWidget } from '@/components/help/AIChatWidget';
 import { HelpContactSection } from '@/components/help/HelpContactSection';
 import { GettingStartedGuide } from '@/components/help/GettingStartedGuide';
@@ -35,10 +36,19 @@ const categoryIcons: Record<string, React.ComponentType<{ className?: string }>>
 
 export default function HelpCenter() {
   const { faqs, loading: faqsLoading } = useFAQs();
-  const { toast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('faq');
+  const [apiDocsOpen, setApiDocsOpen] = useState(false);
+
+  const mcpUrl = (() => {
+    const url = new URL(SUPABASE_URL);
+    const legacy = url.hostname.endsWith('.lovable.cloud') && !url.hostname.startsWith('c--');
+    const base = legacy
+      ? `https://${SUPABASE_PROJECT_ID}.supabase.co`
+      : url.toString().replace(/\/+$/, '');
+    return `${base}/functions/v1/mcp`;
+  })();
 
   const guideRef = useRef<HTMLDivElement>(null);
   const videosRef = useRef<HTMLDivElement>(null);
@@ -53,9 +63,7 @@ export default function HelpCenter() {
     { title: 'Getting Started Guide', icon: Book, action: () => scrollTo(guideRef) },
     { title: 'Video Tutorials', icon: Video, action: () => scrollTo(videosRef) },
     { title: 'Keyboard Shortcuts', icon: Keyboard, action: () => scrollTo(shortcutsRef) },
-    { title: 'API Documentation', icon: ExternalLink, action: () => {
-      toast({ title: 'API Docs', description: 'API documentation coming soon. Check back later!' });
-    }},
+    { title: 'API Documentation', icon: ExternalLink, action: () => setApiDocsOpen(true) },
   ];
 
   const filteredFAQs = faqs.filter(
@@ -183,6 +191,32 @@ export default function HelpCenter() {
           <KeyboardShortcutsSection />
         </div>
       </div>
+
+      <Dialog open={apiDocsOpen} onOpenChange={setApiDocsOpen}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>API and AI assistant connection</DialogTitle>
+            <DialogDescription>
+              Connect Claude, ChatGPT or another assistant to your SmartReach workspace.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p>SmartReach AI uses one secure connection address for outside assistants:</p>
+            <code className="block break-all rounded-md border bg-muted px-3 py-2 text-xs">{mcpUrl}</code>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Copy the connection address above.</li>
+              <li>Open your assistant's connector settings and add it as a custom connector.</li>
+              <li>Sign in with your SmartReach account when your assistant asks.</li>
+            </ol>
+            <p className="text-muted-foreground">
+              The assistant can then look up your customers, products and SmartReach score, and add new customers for you. It cannot see your password or payment keys.
+            </p>
+            <Button asChild className="gap-2">
+              <Link to="/settings/ai-assistant">Open AI assistant setup</Link>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AIChatWidget />
     </DashboardLayout>
