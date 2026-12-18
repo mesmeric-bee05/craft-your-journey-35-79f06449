@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import { useSaccos, useCreateSacco, type Sacco } from "@/hooks/useSaccos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,7 @@ export default function SaccoAdmin() {
 
   return (
     <DashboardLayout>
+      <RequireAdmin>
       <Helmet>
         <title>SACCO Portal — Admin</title>
         <meta name="description" content="Manage the 14k+ SACCO partner directory, imports, and API integrations." />
@@ -115,10 +117,10 @@ export default function SaccoAdmin() {
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input placeholder="Search by name…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
           </div>
-          <Select value={county} onValueChange={setCounty}>
+          <Select value={county || "all"} onValueChange={(v) => setCounty(v === "all" ? "" : v)}>
             <SelectTrigger className="w-[200px]"><SelectValue placeholder="All counties" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All counties</SelectItem>
+              <SelectItem value="all">All counties</SelectItem>
               {KENYAN_COUNTIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -157,6 +159,7 @@ export default function SaccoAdmin() {
           </Table>
         </div>
       </div>
+      </RequireAdmin>
     </DashboardLayout>
   );
 }
