@@ -29,6 +29,7 @@ const BASE_TOKEN_BUDGETS: Record<string, number> = {
   content_plan: 1500,
   blog: 1400,
   video_script: 900,
+  image_brief: 700,
   email: 750,
   ad_copy: 700,
   forecast: 650,
@@ -41,6 +42,8 @@ const BASE_TOKEN_BUDGETS: Record<string, number> = {
   social_post: 550,
   caption: 500,
   description: 550,
+  voiceover_script: 480,
+  whatsapp_script: 520,
   sms: 300,
   hashtags: 250,
 };
@@ -48,13 +51,13 @@ const BASE_TOKEN_BUDGETS: Record<string, number> = {
 /** Removes wrapping code fences and normalises trailing spaces. */
 function cleanOutput(raw: string, contentType: string): string {
   let text = raw.trim();
-  const fence = text.match(/^```[a-zA-Z]*\s*\n([\s\S]*?)\n```\s*$/);
+  const fence = text.match(/^```[a-zA-Z]*\\s*\\n([\\s\\S]*?)\\n```\\s*$/);
   if (fence) text = fence[1].trim();
 
   if (contentType === "hashtags") {
     // Hashtags only, one line, space separated, no duplicates.
     const tags = text
-      .split(/\s+/)
+      .split(/\\s+/)
       .map((t) => t.replace(/^[,;]+|[,;.]+$/g, ""))
       .filter((t) => t.startsWith("#") && t.length > 1);
     const unique: string[] = [];
@@ -167,6 +170,9 @@ serve(async (req) => {
       promo_offer: `Format: a promotion or offer announcement. Lead with the customer benefit, state the offer exactly as the owner gave it, and add one honest reason to act now only if the brief gives a real deadline or limit. If a term or date is missing, use a [placeholder]. End with one clear next step. Aim for 40 to 90 words.`,
       product_launch: `Format: a new product or service launch announcement. Open with what is new and who it is for. Give two or three concrete benefits or details from the brief. Say how to get it and where to find out more, using [placeholders] for missing price or contact details. Close with one clear call to action. Aim for 50 to 120 words.`,
       video_script: `Format: a short video script for TikTok, Instagram Reels or YouTube Shorts, 20 to 45 seconds. Give a punchy hook in the first two seconds. Then write 3 to 5 numbered scenes. For each scene give the on-screen action or shot, the spoken words, and any short on-screen text. Keep spoken lines short and natural for the selected language and register. End with one clear call to action. Plain text only.`,
+      image_brief: `Format: an image or poster design brief ready to paste into Canva, Bing Image Creator or any AI image tool. Write three labelled parts. Part 1, "Image prompt:", one paragraph in English describing the subject, setting, lighting, mood, style and colours; say clearly that the picture has no text, no logos and no recognisable real people; end with the aspect ratio (":1-square" for feed posts, or "4:5" for a portrait poster). Part 2, "Overlay text:", the headline (8 words or fewer), a supporting line and one call to action, written in the selected language, using only facts from the brief and [placeholders] for missing details. Part 3, "Layout:", 3 to 5 short lines saying where each element goes and which colours to use. Do not say the image is already made.`,
+      voiceover_script: `Format: a 30-second radio or voice-over advertisement script. First line: a short title. Then the spoken script in short lines timed for about 30 seconds (roughly 65 to 80 words), with [pause] where the reader should breathe. Open with a hook that names the listener's need, give one concrete benefit or detail from the brief, and close with one clear call to action and the business name if the brief gives it. End with a line labelled "Voice note:" for tone and speed. Use only facts from the brief, with [placeholders] for missing details.`,
+      whatsapp_script: `Format: a short WhatsApp sales chat the owner can copy when a customer writes first. Write a chat in plain text with each turn starting with "Customer:" or "You:". Customer asks one likely question about the product or service. You reply in 3 to 5 short friendly lines, under 60 words. Customer raises one common concern such as price, delivery or trust. You answer it honestly using only the facts given. You close with one line that invites the next step. Use [placeholders] for missing price, place, delivery or contact details. Never invent reviews, discounts or guarantees.`,
       google_business_post: `Format: a Google Business Profile update. Write 40 to 100 words that sound local and helpful. State one clear update, offer or reason to visit, mention the area served only if the brief gives it, and end with one clear call to action. Use no hashtags and no keyword stuffing. Plain text only.`,
       content_plan: `Format: a 7-day social media content plan in plain text. Give a short plan title on the first line. Then list Day 1 to Day 7. For each day give: the content type or format, a specific post idea or hook based on the brief, the best platform, and one call to action. Mix educational, promotional, behind-the-scenes, social proof (using real facts only) and engagement posts. Make each day different and practical for a busy owner to make with a phone. If the brief does not give a product or service, use a [placeholder] instead of inventing one. Keep each day to two short lines.`,
       forecast: `Format: a concise inventory and demand analysis in plain text. Answer each numbered request in the brief in order, using short labelled points. Use only the business's own data from the brief. State any assumption clearly. Never invent numbers, sales figures or dates. Use KES for money.`,
@@ -203,9 +209,9 @@ serve(async (req) => {
     // language token selects one register, it is never copied into the prompt.
     const REGISTER_INSTRUCTIONS: Record<string, string> = {
       en: 'Write in clear, professional Kenyan English. Short sentences, no slang. Use KES for money and Kenyan places and brands (M-Pesa, till, paybill, Nairobi, Nakuru).',
-      sw: 'Write in Kiswahili sanifu (standard Kenyan business Swahili). Use Kenyan business terms (biashara, malipo ya M-Pesa, bei ya rejareja, huduma). Do not mix in English words that have a natural Swahili equivalent. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\'clock.',
+      sw: 'Write in Kiswahili sanifu (standard Kenyan business Swahili). Use Kenyan business terms (biashara, malipo ya M-Pesa, bei ya rejareja, huduma). Do not mix in English words that have a natural Swahili equivalent. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\\'clock.',
       sheng: 'Write in natural Nairobi Sheng: a relaxed street register mixing Swahili and English, the way an SME owner talks to young customers (for example "sasa", "doh", "poa", "buda"). Keep it warm and respectful. Do not use Sheng that insults or excludes anyone.',
-      kenglish: 'Write in Kenglish: natural English and Swahili code-switching, the way Nairobi SME owners actually speak (for example "Funds zinaingia M-Pesa yako leo"). Keep the English parts simple and the Swahili parts accurate. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\'clock.',
+      kenglish: 'Write in Kenglish: natural English and Swahili code-switching, the way Nairobi SME owners actually speak (for example "Funds zinaingia M-Pesa yako leo"). Keep the English parts simple and the Swahili parts accurate. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\\'clock.',
     };
     systemPrompt += ` ${REGISTER_INSTRUCTIONS[language] ?? REGISTER_INSTRUCTIONS.en}`;
     systemPrompt += ` Write the whole message in the selected register only. Do not switch to another language, except for the kenglish register, which mixes English and Swahili on purpose.`;
@@ -250,16 +256,16 @@ serve(async (req) => {
 
     // ------------------------------------------------------------ user brief
     // Caller-provided text stays in the user message only.
-    const briefParts: string[] = [`Brief from the business owner:\n${prompt}`];
+    const briefParts: string[] = [`Brief from the business owner:\\n${prompt}`];
     const extras: string[] = [];
     if (audience) extras.push(`Target audience: ${audience}`);
-    if (details) extras.push(`Facts to include (use only what is given here or in the brief):\n${details}`);
+    if (details) extras.push(`Facts to include (use only what is given here or in the brief):\\n${details}`);
     if (cta) extras.push(`Call to action: ${cta}`);
     if (keywords) extras.push(`Words or hashtags to include where natural: ${keywords}`);
     if (extras.length > 0) {
-      briefParts.push(`Extra details for this piece:\n${extras.join("\n")}`);
+      briefParts.push(`Extra details for this piece:\\n${extras.join("\\n")}`);
     }
-    const userContent = briefParts.join("\n\n");
+    const userContent = briefParts.join("\\n\\n");
 
     // Every format uses the fast lite model. Google's free flash tier can queue
     // for a minute or more; the lite model keeps every screen responsive.
