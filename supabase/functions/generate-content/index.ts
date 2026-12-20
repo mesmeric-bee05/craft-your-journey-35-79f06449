@@ -51,13 +51,13 @@ const BASE_TOKEN_BUDGETS: Record<string, number> = {
 /** Removes wrapping code fences and normalises trailing spaces. */
 function cleanOutput(raw: string, contentType: string): string {
   let text = raw.trim();
-  const fence = text.match(/^```[a-zA-Z]*\\s*\\n([\\s\\S]*?)\\n```\\s*$/);
+  const fence = text.match(/^```[a-zA-Z]*\s*\n([\s\S]*?)\n```\s*$/);
   if (fence) text = fence[1].trim();
 
   if (contentType === "hashtags") {
     // Hashtags only, one line, space separated, no duplicates.
     const tags = text
-      .split(/\\s+/)
+      .split(/\s+/)
       .map((t) => t.replace(/^[,;]+|[,;.]+$/g, ""))
       .filter((t) => t.startsWith("#") && t.length > 1);
     const unique: string[] = [];
@@ -209,9 +209,9 @@ serve(async (req) => {
     // language token selects one register, it is never copied into the prompt.
     const REGISTER_INSTRUCTIONS: Record<string, string> = {
       en: 'Write in clear, professional Kenyan English. Short sentences, no slang. Use KES for money and Kenyan places and brands (M-Pesa, till, paybill, Nairobi, Nakuru).',
-      sw: 'Write in Kiswahili sanifu (standard Kenyan business Swahili). Use Kenyan business terms (biashara, malipo ya M-Pesa, bei ya rejareja, huduma). Do not mix in English words that have a natural Swahili equivalent. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\\'clock.',
+      sw: 'Write in Kiswahili sanifu (standard Kenyan business Swahili). Use Kenyan business terms (biashara, malipo ya M-Pesa, bei ya rejareja, huduma). Do not mix in English words that have a natural Swahili equivalent. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\'clock.',
       sheng: 'Write in natural Nairobi Sheng: a relaxed street register mixing Swahili and English, the way an SME owner talks to young customers (for example "sasa", "doh", "poa", "buda"). Keep it warm and respectful. Do not use Sheng that insults or excludes anyone.',
-      kenglish: 'Write in Kenglish: natural English and Swahili code-switching, the way Nairobi SME owners actually speak (for example "Funds zinaingia M-Pesa yako leo"). Keep the English parts simple and the Swahili parts accurate. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\\'clock.',
+      kenglish: 'Write in Kenglish: natural English and Swahili code-switching, the way Nairobi SME owners actually speak (for example "Funds zinaingia M-Pesa yako leo"). Keep the English parts simple and the Swahili parts accurate. Write clock times in digits with the time of day, for example "10:00 asubuhi", "3:00 mchana" or "7:00 jioni". Never use the old Swahili clock count such as "saa tatu" for three o\'clock.',
     };
     systemPrompt += ` ${REGISTER_INSTRUCTIONS[language] ?? REGISTER_INSTRUCTIONS.en}`;
     systemPrompt += ` Write the whole message in the selected register only. Do not switch to another language, except for the kenglish register, which mixes English and Swahili on purpose.`;
@@ -256,16 +256,16 @@ serve(async (req) => {
 
     // ------------------------------------------------------------ user brief
     // Caller-provided text stays in the user message only.
-    const briefParts: string[] = [`Brief from the business owner:\\n${prompt}`];
+    const briefParts: string[] = [`Brief from the business owner:\n${prompt}`];
     const extras: string[] = [];
     if (audience) extras.push(`Target audience: ${audience}`);
-    if (details) extras.push(`Facts to include (use only what is given here or in the brief):\\n${details}`);
+    if (details) extras.push(`Facts to include (use only what is given here or in the brief):\n${details}`);
     if (cta) extras.push(`Call to action: ${cta}`);
     if (keywords) extras.push(`Words or hashtags to include where natural: ${keywords}`);
     if (extras.length > 0) {
-      briefParts.push(`Extra details for this piece:\\n${extras.join("\\n")}`);
+      briefParts.push(`Extra details for this piece:\n${extras.join("\n")}`);
     }
-    const userContent = briefParts.join("\\n\\n");
+    const userContent = briefParts.join("\n\n");
 
     // Every format uses the fast lite model. Google's free flash tier can queue
     // for a minute or more; the lite model keeps every screen responsive.
