@@ -23,6 +23,14 @@ import { ContentCalendar } from '@/components/marketing/ContentCalendar';
 import { CreateCampaignDialog } from '@/components/marketing/CreateCampaignDialog';
 
 type ContentType = AIContent['content_type'];
+const TYPE_LABELS: Record<string, string> = {
+  caption: 'Caption', social_post: 'Social post', description: 'Description', email: 'Email',
+  sms: 'SMS', blog: 'Blog post', ad_copy: 'Ad copy', hashtags: 'Hashtags',
+  poster_flyer: 'Poster / flyer copy', promo_offer: 'Promotion', product_launch: 'Product launch',
+  video_script: 'Video script', google_business_post: 'Google Business post', content_plan: '7-day plan',
+  image_brief: 'Image / poster brief', voiceover_script: 'Voice-over ad script', whatsapp_script: 'WhatsApp sales chat',
+  forecast: 'Forecast', analysis: 'Analysis', photo_tips: 'Photo tips',
+};
 type MarketingGoal = 'awareness' | 'sales' | 'leads' | 'engagement' | 'trust' | 'retention';
 
 const QUICK_STARTS: { label: string; contentType: ContentType; prompt: string }[] = [
@@ -32,7 +40,10 @@ const QUICK_STARTS: { label: string; contentType: ContentType; prompt: string }[
   { label: 'SMS to customers', contentType: 'sms', prompt: 'Write a short SMS to customers about [offer or news]. Keep it under 160 characters.' },
   { label: 'Ads for my business', contentType: 'ad_copy', prompt: 'Write ad copy for [platform] to sell [product or service]. Main benefit: [benefit].' },
   { label: 'Reels / TikTok script', contentType: 'video_script', prompt: 'Write a short video script about [product or tip].' },
-  { label: 'Poster or flyer', contentType: 'poster_flyer', prompt: 'Write poster copy for [event, offer or product].' },
+  { label: 'Image / poster brief', contentType: 'image_brief', prompt: 'Create an image design brief for a [poster, flyer or social image] about [product, offer or event]. Include the image prompt, the overlay text and the layout.' },
+  { label: 'Voice-over ad', contentType: 'voiceover_script', prompt: 'Write a 30-second voice-over ad for [product or service]. Main benefit: [benefit].' },
+  { label: 'WhatsApp sales chat', contentType: 'whatsapp_script', prompt: 'Write a WhatsApp sales chat for a customer asking about [product or service].' },
+  { label: 'Poster or flyer copy', contentType: 'poster_flyer', prompt: 'Write poster copy for [event, offer or product].' },
   { label: '7-day content plan', contentType: 'content_plan', prompt: 'Plan one week of posts for my business: [what you sell, where you are, who your customers are].' },
 ];
 
@@ -193,10 +204,16 @@ export default function Marketing() {
                           <SelectItem value="hashtags">Hashtags</SelectItem>
                         </SelectGroup>
                         <SelectGroup>
-                          <SelectLabel>Ads and offers</SelectLabel>
+                          <SelectLabel>Ads and scripts</SelectLabel>
                           <SelectItem value="ad_copy">Ad copy</SelectItem>
+                          <SelectItem value="voiceover_script">Audio ad script (radio / voice-over, 30 sec)</SelectItem>
+                          <SelectItem value="whatsapp_script">WhatsApp sales chat script</SelectItem>
                           <SelectItem value="promo_offer">Promotion or offer</SelectItem>
                           <SelectItem value="product_launch">New product launch</SelectItem>
+                        </SelectGroup>
+                        <SelectGroup>
+                          <SelectLabel>Images and design</SelectLabel>
+                          <SelectItem value="image_brief">Image / poster design brief (for Canva or AI image tools)</SelectItem>
                           <SelectItem value="poster_flyer">Poster or flyer copy</SelectItem>
                         </SelectGroup>
                         <SelectGroup>
@@ -447,7 +464,7 @@ export default function Marketing() {
                       {contentHistory.map((item) => (
                         <div key={item.id} className="p-4 rounded-lg border border-border">
                           <div className="flex items-center justify-between mb-2">
-                            <Badge variant="secondary">{item.content_type}</Badge>
+                            <Badge variant="secondary">{TYPE_LABELS[item.content_type] ?? item.content_type}</Badge>
                             <span className="text-xs text-muted-foreground">
                               <Clock className="w-3 h-3 inline mr-1" />
                               {format(new Date(item.created_at), 'MMM d, HH:mm')}
