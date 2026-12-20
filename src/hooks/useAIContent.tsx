@@ -11,7 +11,7 @@ export interface AIContent {
   user_id: string;
   prompt: string;
   content: string;
-  content_type: 'caption' | 'social_post' | 'description' | 'email' | 'sms' | 'blog' | 'ad_copy' | 'hashtags' | 'poster_flyer' | 'promo_offer' | 'product_launch' | 'video_script' | 'google_business_post' | 'content_plan' | 'forecast' | 'analysis' | 'photo_tips';
+  content_type: 'caption' | 'social_post' | 'description' | 'email' | 'sms' | 'blog' | 'ad_copy' | 'hashtags' | 'poster_flyer' | 'promo_offer' | 'product_launch' | 'video_script' | 'google_business_post' | 'content_plan' | 'image_brief' | 'voiceover_script' | 'whatsapp_script' | 'forecast' | 'analysis' | 'photo_tips';
   language: string;
   tone: string;
   platform: string | null;
