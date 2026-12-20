@@ -35,6 +35,8 @@ export const GenerateContentSchema = z.object({
     'blog', 'ad_copy', 'hashtags',
     'poster_flyer', 'promo_offer', 'product_launch',
     'video_script', 'google_business_post', 'content_plan',
+    // Extra formats: image design brief, audio ad script, WhatsApp sales chat.
+    'image_brief', 'voiceover_script', 'whatsapp_script',
     // Analysis/advice helpers used by Inventory, Competitors and Vision screens.
     'forecast', 'analysis', 'photo_tips'
   ]).optional().default('caption'),
