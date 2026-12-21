@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -19,6 +19,8 @@ import { useCampaigns } from '@/hooks/useCampaigns';
 import { useLiveStream } from '@/hooks/useLiveStream';
 import { useCalendarEvents } from '@/hooks/useCalendarEvents';
 import { useToast } from '@/hooks/use-toast';
+import { useBusiness } from '@/hooks/useBusiness';
+import { useAuth } from '@/hooks/useAuth';
 import { format, formatDistanceStrict } from 'date-fns';
 import { ContentCalendar } from '@/components/marketing/ContentCalendar';
 import { CreateCampaignDialog } from '@/components/marketing/CreateCampaignDialog';
@@ -33,6 +35,15 @@ const TYPE_LABELS: Record<string, string> = {
   forecast: 'Forecast', analysis: 'Analysis', photo_tips: 'Photo tips',
 };
 type MarketingGoal = 'awareness' | 'sales' | 'leads' | 'engagement' | 'trust' | 'retention';
+
+interface MediaItem {
+  id: string;
+  kind: 'image' | 'video';
+  prompt: string;
+  url: string;
+  aspect_ratio: string | null;
+  created_at: string;
+}
 
 const QUICK_STARTS: { label: string; contentType: ContentType; prompt: string }[] = [
   { label: 'Weekend offer', contentType: 'promo_offer', prompt: 'Announce a weekend offer for my business. Use only the details I give you: [product or service, offer, price, dates, location, how to order].' },
@@ -68,6 +79,8 @@ export default function Marketing() {
   const { campaigns } = useCampaigns();
   const { streams, isStreaming, stream } = useLiveStream();
   const { toast } = useToast();
+  const { business } = useBusiness();
+  const { user } = useAuth();
   
   const [prompt, setPrompt] = useState('');
   const [contentType, setContentType] = useState<ContentType>('caption');
@@ -102,6 +115,43 @@ export default function Marketing() {
   const [videoRendering, setVideoRendering] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
   const [videoError, setVideoError] = useState('');
+  const [mediaHistory, setMediaHistory] = useState<MediaItem[]>([]);
+
+  const loadMediaHistory = async () => {
+    if (!business?.id) return;
+    // Table added after the generated types; cast keeps the call type-safe at runtime.
+    const db = supabase as any;
+    const { data } = await db
+      .from('media_generations')
+      .select('id, kind, prompt, url, aspect_ratio, created_at')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (data) setMediaHistory(data as unknown as MediaItem[]);
+  };
+
+  useEffect(() => {
+    loadMediaHistory();
+    // Reload when the business changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [business?.id]);
+
+  const saveMedia = async (kind: 'image' | 'video', promptText: string, url: string, ratio: string) => {
+    if (!business?.id || !user) return;
+    try {
+      await (supabase as any).from('media_generations').insert({
+        business_id: business.id,
+        user_id: user.id,
+        kind,
+        prompt: promptText,
+        aspect_ratio: ratio,
+        url,
+      });
+      loadMediaHistory();
+    } catch {
+      // Saving history must never block a picture or clip that is already made.
+    }
+  };
 
   const handleGenerateImage = async () => {
     if (!mediaPrompt.trim()) {
@@ -118,6 +168,7 @@ export default function Marketing() {
       if (error) throw error;
       if (!data?.imageUrl) throw new Error('The image service did not return a picture. Please try again.');
       setImageUrl(data.imageUrl);
+      await saveMedia('image', mediaPrompt.trim(), data.imageUrl, imageRatio);
     } catch (err: any) {
       const message = await functionErrorMessage(err, 'Please try again.');
       setImageError(message);
@@ -153,6 +204,7 @@ export default function Marketing() {
         if (statusData?.status === 'done' && statusData.videoUrl) {
           setVideoUrl(statusData.videoUrl);
           setVideoRendering(false);
+          await saveMedia('video', videoPrompt.trim(), statusData.videoUrl, videoRatio);
           return;
         }
         if (statusData?.status === 'failed') throw new Error('The video service could not finish this clip. Please try again.');
@@ -667,6 +719,40 @@ export default function Marketing() {
                 </CardContent>
               </Card>
             </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Image &amp; video history</CardTitle>
+                <CardDescription>Pictures and clips made here are saved so you can open, save or reuse them later.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {mediaHistory.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nothing yet. Pictures and clips you make will appear here.</p>
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {mediaHistory.map((item) => (
+                      <div key={item.id} className="rounded-lg border border-border overflow-hidden">
+                        {item.kind === 'image' ? (
+                          <img src={item.url} alt={item.prompt} className="w-full h-40 object-cover bg-muted" />
+                        ) : (
+                          <video src={item.url} controls playsInline className="w-full h-40 object-cover bg-black" />
+                        )}
+                        <div className="p-3 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge variant="secondary">{item.kind === 'image' ? 'Image' : 'Video clip'}</Badge>
+                            <span className="text-xs text-muted-foreground">{format(new Date(item.created_at), 'MMM d, HH:mm')}</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground line-clamp-2">{item.prompt}</p>
+                          <a href={item.url} target="_blank" rel="noreferrer" download className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                            <Download className="w-3 h-3" /> Open and save
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="history">
