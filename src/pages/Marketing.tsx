@@ -11,7 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, Copy, Check, Star, Clock, Loader2, Calendar, CalendarPlus, Video, Radio, ExternalLink, Users, Target, Lightbulb } from 'lucide-react';
+import { Sparkles, Copy, Check, Star, Clock, Loader2, Calendar, CalendarPlus, Video, Radio, ExternalLink, Users, Target, Lightbulb, Image as ImageIcon, Download } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAIContent, AIContent } from '@/hooks/useAIContent';
 import { useCampaigns } from '@/hooks/useCampaigns';
@@ -47,6 +48,20 @@ const QUICK_STARTS: { label: string; contentType: ContentType; prompt: string }[
   { label: '7-day content plan', contentType: 'content_plan', prompt: 'Plan one week of posts for my business: [what you sell, where you are, who your customers are].' },
 ];
 
+/** Reads the friendly message from an edge-function error response. */
+async function functionErrorMessage(err: any, fallback: string): Promise<string> {
+  try {
+    const ctx = err?.context;
+    if (ctx && typeof ctx.json === 'function') {
+      const body = await ctx.json();
+      if (body?.error?.message) return String(body.error.message);
+    }
+  } catch {
+    // Fall through to the generic message.
+  }
+  return err?.message || fallback;
+}
+
 export default function Marketing() {
   const navigate = useNavigate();
   const { contentHistory, generating, generateContent, rateContent, markAsUsed } = useAIContent();
@@ -74,6 +89,83 @@ export default function Marketing() {
   const [calendarDate, setCalendarDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [calendarSaving, setCalendarSaving] = useState(false);
   const { createEvent } = useCalendarEvents();
+
+  // Image and video maker state
+  const [mediaPrompt, setMediaPrompt] = useState('');
+  const [imageRatio, setImageRatio] = useState('1:1');
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [videoPrompt, setVideoPrompt] = useState('');
+  const [videoRatio, setVideoRatio] = useState('9:16');
+  const [videoStarting, setVideoStarting] = useState(false);
+  const [videoRendering, setVideoRendering] = useState(false);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoError, setVideoError] = useState('');
+
+  const handleGenerateImage = async () => {
+    if (!mediaPrompt.trim()) {
+      toast({ title: 'Describe the picture first', variant: 'destructive' });
+      return;
+    }
+    setImageLoading(true);
+    setImageUrl('');
+    setImageError('');
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-image', {
+        body: { prompt: mediaPrompt.trim(), aspect_ratio: imageRatio },
+      });
+      if (error) throw error;
+      if (!data?.imageUrl) throw new Error('The image service did not return a picture. Please try again.');
+      setImageUrl(data.imageUrl);
+    } catch (err: any) {
+      const message = await functionErrorMessage(err, 'Please try again.');
+      setImageError(message);
+      toast({ title: 'Image not generated', description: message, variant: 'destructive' });
+    } finally {
+      setImageLoading(false);
+    }
+  };
+
+  const handleGenerateVideo = async () => {
+    if (!videoPrompt.trim()) {
+      toast({ title: 'Describe the video first', variant: 'destructive' });
+      return;
+    }
+    setVideoUrl('');
+    setVideoError('');
+    setVideoStarting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-video', {
+        body: { action: 'start', prompt: videoPrompt.trim(), aspect_ratio: videoRatio, quality: '540p', duration: 5 },
+      });
+      if (error) throw error;
+      if (!data?.videoId) throw new Error('The video service did not start the clip. Please try again.');
+      setVideoStarting(false);
+      setVideoRendering(true);
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < 240000) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        const { data: statusData, error: statusError } = await supabase.functions.invoke('generate-video', {
+          body: { action: 'status', videoId: data.videoId },
+        });
+        if (statusError) throw statusError;
+        if (statusData?.status === 'done' && statusData.videoUrl) {
+          setVideoUrl(statusData.videoUrl);
+          setVideoRendering(false);
+          return;
+        }
+        if (statusData?.status === 'failed') throw new Error('The video service could not finish this clip. Please try again.');
+      }
+      throw new Error('The clip is taking longer than 4 minutes. Try again later.');
+    } catch (err: any) {
+      const message = await functionErrorMessage(err, 'Please try again.');
+      setVideoStarting(false);
+      setVideoRendering(false);
+      setVideoError(message);
+      toast({ title: 'Video not generated', description: message, variant: 'destructive' });
+    }
+  };
 
   const recentStreams = streams.filter(s => s.status === 'ended').slice(0, 3);
 
@@ -167,6 +259,10 @@ export default function Marketing() {
         <Tabs defaultValue="generate" className="space-y-6">
           <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="generate">AI Generator</TabsTrigger>
+            <TabsTrigger value="media" className="gap-2">
+              <ImageIcon className="w-4 h-4" />
+              Images &amp; Video
+            </TabsTrigger>
             <TabsTrigger value="history">Content History</TabsTrigger>
             <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
             <TabsTrigger value="calendar" className="gap-2">
@@ -440,6 +536,132 @@ export default function Marketing() {
                     <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                       <Sparkles className="w-12 h-12 mb-4 opacity-20" />
                       <p>Your generated content will appear here</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="media" className="space-y-6">
+            <div className="grid lg:grid-cols-2 gap-6">
+              {/* Image maker */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="w-5 h-5 text-primary" />
+                    Make an image
+                  </CardTitle>
+                  <CardDescription>A picture for a post, poster or status. It has no text on it; add your words in Canva or your phone.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="media-prompt">Describe the picture</Label>
+                    <Textarea
+                      id="media-prompt"
+                      placeholder="Example: a glass of fresh mango juice on a wooden table in warm morning light, product photo"
+                      value={mediaPrompt}
+                      onChange={(e) => setMediaPrompt(e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Shape</Label>
+                    <Select value={imageRatio} onValueChange={setImageRatio}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1:1">Square (feed post)</SelectItem>
+                        <SelectItem value="4:5">Portrait (poster)</SelectItem>
+                        <SelectItem value="9:16">Tall (WhatsApp status, Story)</SelectItem>
+                        <SelectItem value="16:9">Wide (banner, website)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button onClick={handleGenerateImage} disabled={imageLoading} className="w-full">
+                    {imageLoading ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Making the picture...</>
+                    ) : (
+                      <><Sparkles className="w-4 h-4 mr-2" /> Generate Image</>
+                    )}
+                  </Button>
+                  {imageError && (
+                    <p className="text-sm text-destructive">{imageError}</p>
+                  )}
+                  {imageUrl && (
+                    <div className="space-y-3">
+                      <img src={imageUrl} alt="Picture made with SmartReach AI" className="w-full rounded-lg border border-border" />
+                      <a
+                        href={imageUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        className="inline-flex items-center justify-center w-full h-10 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent"
+                      >
+                        <Download className="w-4 h-4 mr-2" /> Open and save the picture
+                      </a>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Video maker */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Video className="w-5 h-5 text-primary" />
+                    Make a short video clip
+                  </CardTitle>
+                  <CardDescription>A 5-second clip without sound for Reels, TikTok or WhatsApp status. It takes 1 to 3 minutes.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="video-prompt">Describe the clip</Label>
+                    <Textarea
+                      id="video-prompt"
+                      placeholder="Example: slow pan across a glass of fresh mango juice on a wooden table, warm morning light, steam rising"
+                      value={videoPrompt}
+                      onChange={(e) => setVideoPrompt(e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Shape</Label>
+                    <Select value={videoRatio} onValueChange={setVideoRatio}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="9:16">Vertical (Reels, TikTok, Status)</SelectItem>
+                        <SelectItem value="1:1">Square (feed post)</SelectItem>
+                        <SelectItem value="16:9">Wide (YouTube, website)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button onClick={handleGenerateVideo} disabled={videoStarting || videoRendering} className="w-full">
+                    {videoStarting ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Starting...</>
+                    ) : videoRendering ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Making the clip (1 to 3 minutes)...</>
+                    ) : (
+                      <><Video className="w-4 h-4 mr-2" /> Generate Video Clip</>
+                    )}
+                  </Button>
+                  {videoRendering && (
+                    <p className="text-xs text-muted-foreground">Keep this page open. The clip will appear here when it is ready.</p>
+                  )}
+                  {videoError && (
+                    <p className="text-sm text-destructive">{videoError}</p>
+                  )}
+                  {videoUrl && (
+                    <div className="space-y-3">
+                      <video src={videoUrl} controls playsInline className="w-full max-h-[480px] rounded-lg border border-border bg-black" />
+                      <a
+                        href={videoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        className="inline-flex items-center justify-center w-full h-10 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent"
+                      >
+                        <Download className="w-4 h-4 mr-2" /> Open and save the clip
+                      </a>
                     </div>
                   )}
                 </CardContent>
