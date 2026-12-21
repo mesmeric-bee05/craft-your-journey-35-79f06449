@@ -122,7 +122,7 @@ export function normalizeKenyanPhone(phone: string): string {
   return "254" + cleaned;
 }
 
-function stkTimestamp(): string {
+export function stkTimestamp(): string {
   const now = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
@@ -209,4 +209,50 @@ export async function stkPush(cfg: MpesaConfig, args: StkPushArgs): Promise<StkP
     ok: false,
     error: result.errorMessage ?? result.ResponseDescription ?? `STK push failed (${res.status})`,
   };
+}
+
+export interface StkQueryResult {
+  /** True when Safaricom gave a final result code for the request. */
+  ok: boolean;
+  resultCode?: number;
+  resultDesc?: string;
+  /** True while the prompt is still waiting for the customer. */
+  pending?: boolean;
+  error?: string;
+}
+
+/** Asks Safaricom for the final result of an STK push started earlier. */
+export async function stkQuery(cfg: MpesaConfig, checkoutRequestId: string): Promise<StkQueryResult> {
+  try {
+    const timestamp = stkTimestamp();
+    const password = btoa(`${cfg.shortcode}${cfg.passkey}${timestamp}`);
+    const accessToken = await getMpesaAccessToken(cfg);
+    const res = await fetch(`${cfg.baseUrl}/mpesa/stkpushquery/v1/query`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        BusinessShortCode: cfg.shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        CheckoutRequestID: checkoutRequestId,
+      }),
+    });
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    const msg = String(body.errorMessage ?? body.ResponseDescription ?? body.ResultDesc ?? `stk query failed (${res.status})`);
+    // Safaricom answers with an errorMessage while the prompt is still live.
+    if (/being processed|still processing|in progress/i.test(msg) && body.ResultCode === undefined) {
+      return { ok: false, pending: true };
+    }
+    const rawCode = body.ResultCode ?? body.errorCode;
+    if (rawCode !== undefined && rawCode !== null) {
+      return {
+        ok: true,
+        resultCode: Number(rawCode),
+        resultDesc: body.ResultDesc !== undefined ? String(body.ResultDesc) : msg,
+      };
+    }
+    return { ok: false, error: msg };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "stk query error" };
+  }
 }
