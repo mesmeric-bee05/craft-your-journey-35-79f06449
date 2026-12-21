@@ -16,9 +16,10 @@ const JOBS: Record<string, { fn: string; secretEnv?: string; secretHeader?: stri
   "security-rescan-runner": { fn: "security-rescan-runner", secretEnv: "SECURITY_RESCAN_SECRET", secretHeader: "x-rescan-secret" },
   "seo-route-audit": { fn: "seo-route-audit" },
   "gsc-submit-sitemap": { fn: "gsc-submit-sitemap" },
+  "mpesa-reconcile-pending": { fn: "mpesa-reconcile-pending" },
 };
 
-const Body = z.object({ job: z.enum(["snapshot-health-scores", "security-rescan-runner", "seo-route-audit", "gsc-submit-sitemap"]) });
+const Body = z.object({ job: z.enum(["snapshot-health-scores", "security-rescan-runner", "seo-route-audit", "gsc-submit-sitemap", "mpesa-reconcile-pending"]) });
 
 const MAX_PER_HOUR = 5;
 
