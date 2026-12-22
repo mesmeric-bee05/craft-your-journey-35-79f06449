@@ -31,9 +31,14 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 const FAIL_REASONS: Record<number, string> = {
   1: "Insufficient balance",
+  1001: "Another M-Pesa prompt is still open",
+  1019: "The payment request expired",
+  1025: "Safaricom could not send the phone prompt",
   1032: "Transaction cancelled by user",
   1037: "Timeout - no response from user",
   2001: "Wrong PIN entered",
+  2028: "Safaricom could not send the phone prompt",
+  9999: "Safaricom could not send the phone prompt",
 };
 
 function json(body: unknown, status = 200): Response {
