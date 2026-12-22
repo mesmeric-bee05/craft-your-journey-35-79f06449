@@ -41,7 +41,7 @@ const MPesaCallbackSchema = z.object({
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders('*');
 
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
 
       const phoneItem = CallbackMetadata?.Item?.find((i) => i.Name === 'PhoneNumber');
       if (phoneItem && transaction.recipient_phone) {
-        const digits = (value: unknown) => String(value ?? '').replace(/\D/g, '');
+        const digits = (value: unknown) => String(value ?? '').replace(/\\D/g, '');
         const paidFrom = digits(phoneItem.Value).slice(-9);
         const expected = digits(transaction.recipient_phone).slice(-9);
         if (paidFrom && expected && paidFrom !== expected) {
@@ -244,9 +244,14 @@ Deno.serve(async (req) => {
       // Payment failed
       const errorMessages: Record<number, string> = {
         1: 'Insufficient balance',
+        1001: 'Another M-Pesa prompt is still open',
+        1019: 'The payment request expired',
+        1025: 'Safaricom could not send the phone prompt',
         1032: 'Transaction cancelled by user',
         1037: 'Timeout - no response from user',
         2001: 'Wrong PIN entered',
+        2028: 'Safaricom could not send the phone prompt',
+        9999: 'Safaricom could not send the phone prompt',
       };
 
       const { error: updateError } = await supabase
