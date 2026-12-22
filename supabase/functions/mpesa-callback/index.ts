@@ -41,7 +41,7 @@ const MPesaCallbackSchema = z.object({
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders('*');
 
-  if (req.method === 'OPTIONS') {
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
 
       const phoneItem = CallbackMetadata?.Item?.find((i) => i.Name === 'PhoneNumber');
       if (phoneItem && transaction.recipient_phone) {
-        const digits = (value: unknown) => String(value ?? '').replace(/\\D/g, '');
+        const digits = (value: unknown) => String(value ?? '').replace(/[^0-9]/g, '');
         const paidFrom = digits(phoneItem.Value).slice(-9);
         const expected = digits(transaction.recipient_phone).slice(-9);
         if (paidFrom && expected && paidFrom !== expected) {
