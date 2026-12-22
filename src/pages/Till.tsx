@@ -44,12 +44,27 @@ import { useToast } from '@/hooks/use-toast';
 
 const DepositSchema = z.object({
   amount: z.coerce.number().min(1, 'Minimum deposit is KES 1').max(150000, 'Maximum deposit is KES 150,000'),
-  phone: z.string().regex(/^(?:\+?254|0)?[17]\d{8}$/, 'Use a valid Kenyan Safaricom number'),
+  phone: z.string().regex(/^(?:(?:[+]?254)|0)?[17][0-9]{8}$/, 'Use a valid Kenyan Safaricom number'),
   description: z.string().max(100).optional(),
 });
 
 const formatKES = (value: number) =>
   new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', maximumFractionDigits: 2 }).format(value);
+
+const failureReason = (t: { metadata?: unknown }) => {
+  const m = (t?.metadata ?? {}) as Record<string, unknown>;
+  const code = Number(m.mpesa_result_code);
+  if (code === 9999 || code === 1025 || code === 2028) {
+    return 'Safaricom could not send the phone prompt. Check the phone is on and has network, then try again.';
+  }
+  if (code === 1032) return 'Cancelled, or the prompt timed out.';
+  if (code === 1037) return 'No answer on the phone in time.';
+  if (code === 1001) return 'Another M-Pesa prompt was still open.';
+  if (code === 1019) return 'The prompt expired.';
+  if (code === 1) return 'Not enough M-Pesa balance.';
+  if (code === 2001) return 'Wrong M-Pesa PIN.';
+  return typeof m.error_reason === 'string' ? m.error_reason : '';
+};
 
 const StatusBadge = ({ status }: { status: string }) => {
   const map: Record<string, { variant: 'default' | 'secondary' | 'destructive' | 'outline'; icon: typeof Clock; label: string }> = {
@@ -82,7 +97,7 @@ export default function Till() {
   const [depositing, setDepositing] = useState(false);
 
   const registeredPhone = profile?.phone ?? '';
-  const phoneDigits = registeredPhone.replace(/[^\d]/g, '');
+  const phoneDigits = registeredPhone.replace(/[^0-9]/g, '');
 
   const recent = useMemo(() => transactions.slice(0, 20), [transactions]);
 
@@ -152,6 +167,9 @@ export default function Till() {
         message = 'Deposits can only be sent to your registered phone number.';
       } else if (message.includes('No active business')) {
         message = 'Create or join a business first.';
+      } else if (/push request|unable to send the stk prompt/i.test(message)) {
+        title = 'Safaricom could not send the prompt';
+        message = 'Check that the phone is on, has Safaricom network and enough M-Pesa balance. Then try again in a minute.';
       } else if (/not configured/i.test(message)) {
         title = 'M-Pesa is not connected yet';
         message = 'Add your Safaricom Daraja credentials in Settings → Payments, and deposits will start working straight away.';
@@ -311,6 +329,11 @@ export default function Till() {
                         </TableCell>
                         <TableCell>
                           <StatusBadge status={t.status} />
+                          {t.status === 'failed' && failureReason(t) && (
+                            <p className="mt-1 max-w-[220px] text-[11px] leading-tight text-muted-foreground">
+                              {failureReason(t)}
+                            </p>
+                          )}
                         </TableCell>
                         <TableCell className="font-mono text-xs">{t.external_reference ?? t.metadata?.checkout_request_id ?? '—'}</TableCell>
                         <TableCell className="hidden max-w-[220px] truncate text-xs text-muted-foreground md:table-cell">
