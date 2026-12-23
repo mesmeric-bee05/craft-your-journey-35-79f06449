@@ -625,7 +625,7 @@ export default function Index() {
               <h4 className="font-semibold text-foreground mb-3">Support</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="mailto:support@smartreach.ai" className="hover:text-foreground transition-colors">Email Support</a></li>
-                <li><Link to="/help" className="hover:text-foreground transition-colors">Help Center (sign in)</Link></li>
+                <li><Link to="/help" className="hover:text-foreground transition-colors">Help Center</Link></li>
                 <li><a href="mailto:hello@smartreach.ai" className="hover:text-foreground transition-colors">Partnerships</a></li>
               </ul>
             </div>
