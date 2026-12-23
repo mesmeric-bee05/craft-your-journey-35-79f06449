@@ -62,8 +62,8 @@ export default function SaccosPublic() {
     <div className="min-h-screen bg-gradient-to-b from-background via-background to-emerald-950/20">
       <Helmet>
         <title>SACCO Partners — SmartReach AI</title>
-        <meta name="description" content="Integrate your SACCO with SmartReach. Give 14k+ SACCO members instant access to Africa's SME Growth OS: M-Pesa, AI marketing, inbox, and financing." />
-        <link rel="canonical" href="https://craft-your-journey-35.lovable.app/partners/saccos" />
+        <meta name="description" content="Integrate your SACCO with SmartReach. Offer members a unified inbox, M-Pesa till records and AI marketing tools built for Kenyan SMEs." />
+        <link rel="canonical" href="https://craft-your-journey-ecru.vercel.app/partners/saccos" />
       </Helmet>
 
       <header className="border-b bg-background/60 backdrop-blur">
@@ -75,7 +75,7 @@ export default function SaccosPublic() {
 
       <section className="container mx-auto px-6 py-16 md:py-24 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs mb-6">
-          <Building2 className="h-3 w-3" /> For Kenya's 14,000+ SACCOs
+          <Building2 className="h-3 w-3" /> For Kenyan SACCOs
         </div>
         <h1 className="text-4xl md:text-6xl font-bold tracking-tight max-w-3xl mx-auto leading-tight">
           Turn every SACCO member into a <span className="text-primary">thriving SME</span>
@@ -91,9 +91,9 @@ export default function SaccosPublic() {
 
       <section className="container mx-auto px-6 pb-16 grid gap-4 md:grid-cols-3">
         {[
-          { icon: Users, title: "Member growth OS", body: "White-labeled onboarding, Swahili & Sheng support, offline-first PWA — reaches every member on any device." },
+          { icon: Users, title: "Member growth OS", body: "Onboarding help for your members, Kiswahili & Sheng support, and a web app that opens on any phone." },
           { icon: Zap, title: "Sync in one call", body: "Push your member roster via our REST API or upload CSV. Deduped, phone-normalized, audited." },
-          { icon: Shield, title: "ODPC compliant", body: "Member phone numbers masked at rest for non-owners. Full audit log. RLS everywhere." },
+          { icon: Shield, title: "Data protection controls", body: "Member phone numbers are masked for non-owners. Sensitive actions are logged. Row-level security is on for every business table." },
         ].map(({ icon: Icon, title, body }) => (
           <Card key={title} className="p-6 bg-card/40 backdrop-blur">
             <Icon className="h-8 w-8 text-primary mb-3" />

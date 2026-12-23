@@ -159,6 +159,7 @@ const App = () => (
                   <Route path="/biz/:slug" element={<BusinessPublic />} />
                   <Route path="/resources/best-times-to-post-kenya" element={<BestTimesToPostKenya />} />
                   <Route path="/partners/saccos" element={<SaccosPublic />} />
+                  <Route path="/help" element={<HelpCenter />} />
                   <Route path="/feedback" element={<ProtectedRoute><Feedback /></ProtectedRoute>} />
                   <Route path="/geo" element={<ProtectedRoute><GeoIntel /></ProtectedRoute>} />
                   <Route path="/public-profile" element={<ProtectedRoute><PublicProfilePage /></ProtectedRoute>} />
@@ -174,7 +175,6 @@ const App = () => (
                   <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
                   <Route path="/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
                   <Route path="/till" element={<ProtectedRoute><Till /></ProtectedRoute>} />
-                  <Route path="/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
                   <Route path="/inventory" element={<ProtectedRoute><Inventory /></ProtectedRoute>} />
                   <Route path="/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
                   <Route path="/automations" element={<ProtectedRoute><Automations /></ProtectedRoute>} />
