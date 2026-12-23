@@ -62,6 +62,7 @@ const CapitalOpsPage = lazy(() => import("./pages/admin/CapitalOpsPage"));
 const OfflineTest = lazy(() => import("./pages/OfflineTest"));
 const SetupChecklist = lazy(() => import("./pages/admin/SetupChecklist"));
 const ConnectAssistant = lazy(() => import("./pages/ConnectAssistant"));
+const Legal = lazy(() => import("./pages/Legal"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -148,6 +149,10 @@ const App = () => (
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/auth" element={<Auth />} />
+                  <Route path="/privacy-policy" element={<Legal kind="privacy" />} />
+                  <Route path="/terms" element={<Legal kind="terms" />} />
+                  <Route path="/data-protection" element={<Legal kind="data-protection" />} />
+                  <Route path="/cookie-policy" element={<Legal kind="cookies" />} />
                   <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/feedback/:slug" element={<FeedbackPublic />} />
