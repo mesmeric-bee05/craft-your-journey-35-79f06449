@@ -19,62 +19,62 @@ interface UseHashtagSuggestionsReturn {
 
 // Local trending hashtags for Kenya/Africa (static for Phase 1)
 const LOCAL_TRENDING_HASHTAGS: HashtagSuggestion[] = [
-  { tag: '#Kenya', category: 'local', reachEstimate: '5M+' },
-  { tag: '#Nairobi', category: 'local', reachEstimate: '2M+' },
-  { tag: '#MadeinKenya', category: 'local', reachEstimate: '500K+' },
-  { tag: '#SupportLocal', category: 'local', reachEstimate: '1M+' },
-  { tag: '#AfricanBusiness', category: 'local', reachEstimate: '800K+' },
-  { tag: '#KenyanEntrepreneur', category: 'local', reachEstimate: '200K+' },
+  { tag: '#Kenya', category: 'local' },
+  { tag: '#Nairobi', category: 'local' },
+  { tag: '#MadeinKenya', category: 'local' },
+  { tag: '#SupportLocal', category: 'local' },
+  { tag: '#AfricanBusiness', category: 'local' },
+  { tag: '#KenyanEntrepreneur', category: 'local' },
 ];
 
 // Category-based hashtags
 const CATEGORY_HASHTAGS: Record<string, HashtagSuggestion[]> = {
   business: [
-    { tag: '#SmallBusiness', category: 'relevant', reachEstimate: '10M+' },
-    { tag: '#Entrepreneur', category: 'relevant', reachEstimate: '15M+' },
-    { tag: '#BusinessGrowth', category: 'relevant', reachEstimate: '5M+' },
-    { tag: '#SME', category: 'relevant', reachEstimate: '2M+' },
+    { tag: '#SmallBusiness', category: 'relevant' },
+    { tag: '#Entrepreneur', category: 'relevant' },
+    { tag: '#BusinessGrowth', category: 'relevant' },
+    { tag: '#SME', category: 'relevant' },
   ],
   fashion: [
-    { tag: '#AfricanFashion', category: 'relevant', reachEstimate: '3M+' },
-    { tag: '#KenyanFashion', category: 'local', reachEstimate: '500K+' },
-    { tag: '#StyleKenya', category: 'local', reachEstimate: '200K+' },
-    { tag: '#FashionKenya', category: 'local', reachEstimate: '300K+' },
+    { tag: '#AfricanFashion', category: 'relevant' },
+    { tag: '#KenyanFashion', category: 'local' },
+    { tag: '#StyleKenya', category: 'local' },
+    { tag: '#FashionKenya', category: 'local' },
   ],
   food: [
-    { tag: '#KenyanFood', category: 'local', reachEstimate: '400K+' },
-    { tag: '#FoodieKenya', category: 'local', reachEstimate: '200K+' },
-    { tag: '#AfricanCuisine', category: 'relevant', reachEstimate: '1M+' },
-    { tag: '#NairobiEats', category: 'local', reachEstimate: '150K+' },
+    { tag: '#KenyanFood', category: 'local' },
+    { tag: '#FoodieKenya', category: 'local' },
+    { tag: '#AfricanCuisine', category: 'relevant' },
+    { tag: '#NairobiEats', category: 'local' },
   ],
   tech: [
-    { tag: '#TechKenya', category: 'local', reachEstimate: '300K+' },
-    { tag: '#SiliconSavannah', category: 'local', reachEstimate: '100K+' },
-    { tag: '#AfriTech', category: 'relevant', reachEstimate: '500K+' },
-    { tag: '#StartupKenya', category: 'local', reachEstimate: '200K+' },
+    { tag: '#TechKenya', category: 'local' },
+    { tag: '#SiliconSavannah', category: 'local' },
+    { tag: '#AfriTech', category: 'relevant' },
+    { tag: '#StartupKenya', category: 'local' },
   ],
   beauty: [
-    { tag: '#BeautyKenya', category: 'local', reachEstimate: '300K+' },
-    { tag: '#NaturalHair', category: 'relevant', reachEstimate: '5M+' },
-    { tag: '#AfricanBeauty', category: 'relevant', reachEstimate: '2M+' },
-    { tag: '#KenyanBeauty', category: 'local', reachEstimate: '150K+' },
+    { tag: '#BeautyKenya', category: 'local' },
+    { tag: '#NaturalHair', category: 'relevant' },
+    { tag: '#AfricanBeauty', category: 'relevant' },
+    { tag: '#KenyanBeauty', category: 'local' },
   ],
 };
 
 // Platform-specific hashtags
 const PLATFORM_HASHTAGS: Record<string, HashtagSuggestion[]> = {
   instagram: [
-    { tag: '#InstaKenya', category: 'trending', reachEstimate: '1M+' },
-    { tag: '#ExplorePage', category: 'trending', reachEstimate: '50M+' },
+    { tag: '#InstaKenya', category: 'trending' },
+    { tag: '#ExplorePage', category: 'trending' },
   ],
   tiktok: [
-    { tag: '#KenyaTikTok', category: 'trending', reachEstimate: '2M+' },
-    { tag: '#ForYou', category: 'trending', reachEstimate: '100M+' },
-    { tag: '#FYP', category: 'trending', reachEstimate: '200M+' },
+    { tag: '#KenyaTikTok', category: 'trending' },
+    { tag: '#ForYou', category: 'trending' },
+    { tag: '#FYP', category: 'trending' },
   ],
   twitter: [
-    { tag: '#KenyaTwitter', category: 'trending', reachEstimate: '500K+' },
-    { tag: '#KOT', category: 'local', reachEstimate: '1M+' },
+    { tag: '#KenyaTwitter', category: 'trending' },
+    { tag: '#KOT', category: 'local' },
   ],
 };
 

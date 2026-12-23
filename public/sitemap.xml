@@ -15,6 +15,26 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://craft-your-journey-ecru.vercel.app/privacy-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://craft-your-journey-ecru.vercel.app/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://craft-your-journey-ecru.vercel.app/data-protection</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://craft-your-journey-ecru.vercel.app/cookie-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
   <!--
     Dynamic public routes (/biz/:slug, /feedback/:slug) are added per published
     row by the SEO route audit when business_public_profiles or feedback_forms

@@ -56,25 +56,25 @@ export default function Auth() {
           </h1>
           
           <p className="text-lg text-gray-100 mb-8 max-w-lg">
-            Unified social commerce, intelligent marketing, talent marketplace, and embedded finance - all in one platform.
+            Inbox, AI marketing, M-Pesa payments, stock records and simple reports - all in one platform for Kenyan SMEs.
           </p>
           
           <div className="grid grid-cols-2 gap-4 max-w-md">
             <div className="glass-dark rounded-xl p-4">
-              <div className="text-2xl font-bold text-accent">50K+</div>
-              <div className="text-sm text-gray-200">Active SMEs</div>
+              <div className="text-2xl font-bold text-accent">One Inbox</div>
+              <div className="text-sm text-gray-200">Social, SMS and email</div>
             </div>
             <div className="glass-dark rounded-xl p-4">
-              <div className="text-2xl font-bold text-success">$2M+</div>
-              <div className="text-sm text-gray-200">Transactions</div>
+              <div className="text-2xl font-bold text-success">M-Pesa</div>
+              <div className="text-sm text-gray-200">Till and STK deposits</div>
             </div>
             <div className="glass-dark rounded-xl p-4">
-              <div className="text-2xl font-bold text-primary">6</div>
-              <div className="text-sm text-gray-200">Social Channels</div>
+              <div className="text-2xl font-bold text-primary">3 Languages</div>
+              <div className="text-sm text-gray-200">English, Kiswahili, Sheng</div>
             </div>
             <div className="glass-dark rounded-xl p-4">
-              <div className="text-2xl font-bold text-warning">10K+</div>
-              <div className="text-sm text-gray-200">Freelancers</div>
+              <div className="text-2xl font-bold text-warning">Biashara Mind</div>
+              <div className="text-sm text-gray-200">Wellness support</div>
             </div>
           </div>
         </div>
