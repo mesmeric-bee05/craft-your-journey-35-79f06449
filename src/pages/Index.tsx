@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Zap, MessageSquare, Share2, BarChart3, Wallet, Users, 
-  Video, Package, Sparkles, ArrowRight, Check, Star,
+  Video, Package, Sparkles, ArrowRight, Check,
   Shield, Globe, Smartphone, ChevronRight, Brain, Camera, Eye, 
   Workflow, Menu, X
 } from 'lucide-react';
@@ -72,7 +72,7 @@ const features = [
   {
     icon: Brain,
     title: 'Biashara Mind™',
-    description: 'Mental wellness companion for entrepreneurs — mood tracking, burnout alerts, journaling, and AI therapy in Swahili.',
+    description: 'Wellness companion for entrepreneurs — mood tracking, burnout check-ins, journaling, and supportive AI chat in Kiswahili.',
     color: 'text-emerald-500',
     bg: 'bg-emerald-500/10',
   },
@@ -100,10 +100,10 @@ const features = [
 ];
 
 const stats = [
-  { value: '10K+', label: 'African SMEs' },
-  { value: '2M+', label: 'Messages Managed' },
-  { value: '99.9%', label: 'Uptime' },
-  { value: '4.9★', label: 'User Rating' },
+  { value: '1 Inbox', label: 'WhatsApp, SMS, email, Instagram and Facebook' },
+  { value: 'M-Pesa', label: 'STK deposits and till records' },
+  { value: '3 Languages', label: 'English, Kiswahili and Sheng' },
+  { value: 'Kenya-first', label: 'Built for Kenyan SMEs' },
 ];
 
 const integrations = [
@@ -120,15 +120,15 @@ const integrations = [
 const faqs = [
   {
     q: 'Is my data safe and private?',
-    a: 'Absolutely. SmartReach AI uses enterprise-grade security with row-level data isolation, encrypted storage, MFA support, and full audit logging. We are ODPC (Office of the Data Protection Commissioner) compliant and your data never leaves secured servers.',
+    a: 'SmartReach AI separates each business with row-level security, supports multi-factor authentication and keeps audit logs of sensitive actions. We handle personal data under Kenya\'s Data Protection Act, 2019 — see our Data Protection page for details.',
   },
   {
     q: 'How does M-Pesa integration work?',
-    a: 'We integrate directly with Safaricom\'s M-Pesa API via STK Push. Your customers can pay via their phone, and you receive instant notifications with automatic reconciliation in your dashboard. No third-party middlemen.',
+    a: 'We connect to Safaricom\'s Daraja API using STK Push. You request a deposit on the Till page, Safaricom sends a payment prompt to your registered phone, and the transaction shows as pending until you enter your PIN. A background check closes stale requests and updates the status.',
   },
   {
     q: 'Does the AI really understand Swahili and Sheng?',
-    a: 'Yes! Our AI content engine is trained to generate marketing copy, captions, and customer responses in English, Swahili, and Sheng — with cultural nuances that resonate with East African audiences.',
+    a: 'Yes. The AI content tools can write captions, replies and ad copy in English, Kiswahili and Sheng, with prompts tuned for Kenyan customers. Always check prices, dates and facts before you publish — the AI can make mistakes.',
   },
   {
     q: 'Can I use SmartReach AI on my phone?',
@@ -136,11 +136,11 @@ const faqs = [
   },
   {
     q: 'What is Biashara Mind™?',
-    a: 'Biashara Mind™ is our built-in mental wellness companion designed specifically for entrepreneurs. It includes mood tracking, burnout risk monitoring, AI-powered therapy conversations in Swahili, journaling, and crisis support with local Kenyan helplines.',
+    a: 'Biashara Mind™ is a wellness companion for entrepreneurs. It includes mood tracking, burnout check-ins, supportive AI chats in Kiswahili, journaling and crisis signposting to Kenyan helplines. It is not therapy and does not replace a doctor or counsellor.',
   },
   {
     q: 'Is there a free plan?',
-    a: 'Yes! Our Starter plan is completely free and includes 1 team member, 500 messages/month, 3 social channels, and basic AI content generation. Upgrade anytime as your business grows.',
+    a: 'Yes. Our Sokoni plan is free and includes 1 channel, 5 AI credits, basic analytics and community access. Paid plans add more channels, AI posts and M-Pesa tools.',
   },
 ];
 
@@ -192,24 +192,18 @@ const pricingPlans = [
   },
 ];
 
-const testimonials = [
+const audiences = [
   {
-    quote: "SmartReach AI transformed how we manage customer conversations. Our response time dropped by 70%.",
-    name: "Amina Osei",
-    role: "CEO, Nairobi Crafts Co.",
-    rating: 5,
+    title: 'Micro-traders and shop owners',
+    body: 'Small businesses that take orders on WhatsApp and want one place to read messages, reply fast and record M-Pesa payments.',
   },
   {
-    quote: "The AI content generator saves us hours every week. It understands our Kenyan audience perfectly.",
-    name: "David Mutua",
-    role: "Marketing Director, Safari Tours KE",
-    rating: 5,
+    title: 'Growing shops with a small team',
+    body: 'Businesses with two to ten staff that need shared conversations, stock records, scheduled posts and simple reports.',
   },
   {
-    quote: "M-Pesa integration and inventory tracking in one platform — exactly what African businesses need.",
-    name: "Grace Wanjiku",
-    role: "Founder, Mama Grace Foods",
-    rating: 5,
+    title: 'SACCOs, agencies and partners',
+    body: 'Groups that support many small businesses and want to offer them branded digital tools and marketing support.',
   },
 ];
 
@@ -229,16 +223,10 @@ export default function Index() {
       "priceCurrency": "KES",
       "description": "Free starter plan available"
     },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "ratingCount": "1247",
-      "bestRating": "5"
-    },
     "author": {
       "@type": "Organization",
       "name": "SmartReach AI",
-      "url": "https://craft-your-journey-35.lovable.app"
+      "url": "https://craft-your-journey-ecru.vercel.app"
     }
   };
 
@@ -276,7 +264,7 @@ export default function Index() {
             <div className="hidden md:flex items-center gap-8">
               <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Features</a>
               <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
-              <a href="#testimonials" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Testimonials</a>
+              <a href="#who" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Who it's for</a>
               <a href="#faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors">FAQ</a>
             </div>
             <div className="flex items-center gap-3">
@@ -305,7 +293,7 @@ export default function Index() {
             <div className="md:hidden border-t border-border py-4 space-y-3 animate-fade-in">
               <a href="#features" className="block text-sm text-muted-foreground hover:text-foreground py-2" onClick={() => setMobileMenuOpen(false)}>Features</a>
               <a href="#pricing" className="block text-sm text-muted-foreground hover:text-foreground py-2" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
-              <a href="#testimonials" className="block text-sm text-muted-foreground hover:text-foreground py-2" onClick={() => setMobileMenuOpen(false)}>Testimonials</a>
+              <a href="#who" className="block text-sm text-muted-foreground hover:text-foreground py-2" onClick={() => setMobileMenuOpen(false)}>Who it's for</a>
               <a href="#faq" className="block text-sm text-muted-foreground hover:text-foreground py-2" onClick={() => setMobileMenuOpen(false)}>FAQ</a>
               <div className="flex gap-2 pt-2">
                 <Link to="/auth" className="flex-1">
@@ -336,7 +324,7 @@ export default function Index() {
           <div className="text-center max-w-4xl mx-auto">
             <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm">
               <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-              Africa's First SME Growth Operating System
+              SME Growth Operating System for African Businesses
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-display font-bold text-foreground leading-tight tracking-tight">
               One Platform to{' '}
@@ -344,8 +332,8 @@ export default function Index() {
               <span className="text-gradient-accent">Business</span>
             </h1>
             <p className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              AI, M-Pesa, social commerce, talent, and embedded finance — in one
-              culturally-intelligent platform built for Africa's 20M+ SMEs.
+              Inbox, AI marketing, M-Pesa payments, stock records, and simple reports — in
+              one platform built for Kenyan SMEs.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/auth">
@@ -363,7 +351,7 @@ export default function Index() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-success" /> No credit card needed</span>
               <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-success" /> M-Pesa ready</span>
-              <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-success" /> Swahili & Sheng AI</span>
+              <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-success" /> Kiswahili & Sheng AI</span>
             </div>
           </div>
         </div>
@@ -437,10 +425,10 @@ export default function Index() {
               </h2>
               <div className="space-y-6">
                 {[
-                  { icon: Globe, title: 'Local Market Intelligence', desc: 'AI trained on African business contexts — understands local slang, cultural nuances, and market dynamics.' },
+                  { icon: Globe, title: 'Local Market Context', desc: 'AI prompts tuned for Kenyan customers, with English, Kiswahili and Sheng output.' },
                   { icon: Smartphone, title: 'Mobile-First Design', desc: 'Optimized for the mobile-first African market with M-Pesa integration and lightweight performance.' },
                   { icon: Shield, title: 'Enterprise-Grade Security', desc: 'Row-level security, encrypted data, MFA support, and audit logging — your data stays protected.' },
-                  { icon: Brain, title: 'Entrepreneur Wellness', desc: 'Biashara Mind™ monitors burnout risk, offers AI therapy in Swahili, and celebrates your wins.' },
+                  { icon: Brain, title: 'Entrepreneur Wellness', desc: 'Biashara Mind™ tracks your mood, offers supportive AI chats in Kiswahili, and celebrates your wins. It is not a replacement for professional care.' },
                 ].map((item) => (
                   <div key={item.title} className="flex gap-4">
                     <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -462,7 +450,7 @@ export default function Index() {
                   </div>
                   <div>
                     <p className="font-semibold text-foreground">SmartReach AI Dashboard</p>
-                    <p className="text-xs text-muted-foreground">Real-time business overview</p>
+                    <p className="text-xs text-muted-foreground">Sample view — illustrative figures</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -533,29 +521,25 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section id="testimonials" className="py-24 bg-muted/30">
+      {/* Who it is for */}
+      <section id="who" className="py-24 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <Badge variant="secondary" className="mb-4">Testimonials</Badge>
+            <Badge variant="secondary" className="mb-4">Who it's for</Badge>
             <h2 className="text-3xl sm:text-4xl font-display font-bold text-foreground">
-              Loved by African Entrepreneurs
+              Built for African Businesses
             </h2>
+            <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+              We are onboarding pilot businesses and will publish customer stories only with their permission.
+            </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
-            {testimonials.map((t) => (
-              <Card key={t.name} className="border-border/50">
+            {audiences.map((a) => (
+              <Card key={a.title} className="border-border/50">
                 <CardContent className="p-6">
-                  <div className="flex gap-0.5 mb-4">
-                    {Array.from({ length: t.rating }).map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-warning text-warning" />
-                    ))}
-                  </div>
-                  <p className="text-foreground leading-relaxed mb-6">"{t.quote}"</p>
-                  <div>
-                    <p className="font-semibold text-foreground">{t.name}</p>
-                    <p className="text-sm text-muted-foreground">{t.role}</p>
-                  </div>
+                  <Users className="w-5 h-5 text-primary mb-4" />
+                  <p className="font-semibold text-foreground mb-2">{a.title}</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{a.body}</p>
                 </CardContent>
               </Card>
             ))}
@@ -595,11 +579,11 @@ export default function Index() {
                 Ready to Transform Your Business?
               </h2>
               <p className="text-lg text-white/90 mb-8 max-w-xl mx-auto">
-                Join thousands of African SMEs already using SmartReach AI to grow their businesses.
+                Set up your business on SmartReach AI and start with the free Sokoni plan.
               </p>
               <Link to="/auth">
                 <Button size="lg" className="bg-gradient-accent text-accent-foreground px-10 h-12 text-base shadow-glow-accent">
-                  Start Your Free Trial
+                  Get Started Free
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
@@ -624,7 +608,7 @@ export default function Index() {
               </p>
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="text-xs">
-                  <Shield className="w-3 h-3 mr-1" /> ODPC Compliant
+                  <Shield className="w-3 h-3 mr-1" /> Built in Nairobi, Kenya
                 </Badge>
               </div>
             </div>
@@ -634,24 +618,24 @@ export default function Index() {
                 <li><a href="#features" className="hover:text-foreground transition-colors">Features</a></li>
                 <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a></li>
                 <li><Link to="/auth" className="hover:text-foreground transition-colors">Sign Up</Link></li>
-                <li><a href="#testimonials" className="hover:text-foreground transition-colors">Testimonials</a></li>
+                <li><a href="#who" className="hover:text-foreground transition-colors">Who it's for</a></li>
               </ul>
             </div>
             <div>
               <h4 className="font-semibold text-foreground mb-3">Support</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/help" className="hover:text-foreground transition-colors">Help Center</Link></li>
-                <li><a href="mailto:support@smartreach.ai" className="hover:text-foreground transition-colors">Contact Us</a></li>
+                <li><a href="mailto:support@smartreach.ai" className="hover:text-foreground transition-colors">Email Support</a></li>
+                <li><Link to="/help" className="hover:text-foreground transition-colors">Help Center (sign in)</Link></li>
                 <li><a href="mailto:hello@smartreach.ai" className="hover:text-foreground transition-colors">Partnerships</a></li>
               </ul>
             </div>
             <div>
               <h4 className="font-semibold text-foreground mb-3">Legal</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Data Protection</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Cookie Policy</a></li>
+                <li><Link to="/privacy-policy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
+                <li><Link to="/terms" className="hover:text-foreground transition-colors">Terms of Service</Link></li>
+                <li><Link to="/data-protection" className="hover:text-foreground transition-colors">Data Protection</Link></li>
+                <li><Link to="/cookie-policy" className="hover:text-foreground transition-colors">Cookie Policy</Link></li>
               </ul>
             </div>
           </div>
