@@ -16,6 +16,7 @@ import {
   ArrowRight, Play, CheckCircle, ExternalLink,
 } from 'lucide-react';
 import { useFAQs } from '@/hooks/useFAQs';
+import { useAuth } from '@/hooks/useAuth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SUPABASE_PROJECT_ID, SUPABASE_URL } from '@/lib/supabaseConfig';
 import { AIChatWidget } from '@/components/help/AIChatWidget';
@@ -36,6 +37,7 @@ const categoryIcons: Record<string, React.ComponentType<{ className?: string }>>
 
 export default function HelpCenter() {
   const { faqs, loading: faqsLoading } = useFAQs();
+  const { user } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('faq');
@@ -78,8 +80,8 @@ export default function HelpCenter() {
     return acc;
   }, {} as Record<string, typeof faqs>);
 
-  return (
-    <DashboardLayout>
+  const content = (
+    <>
       <div className="space-y-8 animate-fade-in">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto">
@@ -219,6 +221,30 @@ export default function HelpCenter() {
       </Dialog>
 
       <AIChatWidget />
-    </DashboardLayout>
+    </>
+  );
+
+  if (user) {
+    return <DashboardLayout>{content}</DashboardLayout>;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2 font-display font-bold text-foreground">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-accent">
+              <Zap className="h-4 w-4 text-white" />
+            </span>
+            SmartReach AI
+          </Link>
+          <div className="flex items-center gap-4 text-sm">
+            <Link to="/" className="text-muted-foreground hover:text-foreground">Home</Link>
+            <Link to="/auth" className="text-muted-foreground hover:text-foreground">Sign in</Link>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{content}</main>
+    </div>
   );
 }
