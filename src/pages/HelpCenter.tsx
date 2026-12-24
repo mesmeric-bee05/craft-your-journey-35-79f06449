@@ -11,7 +11,7 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
 import {
-  HelpCircle, Search, MessageSquare, Book, Video, Keyboard,
+  HelpCircle, Search, MessageSquare, Book, Video, Keyboard, Smartphone,
   Zap, Users, Settings, BarChart3, Wallet, Sparkles,
   ArrowRight, Play, CheckCircle, ExternalLink,
 } from 'lucide-react';
@@ -24,6 +24,7 @@ import { HelpContactSection } from '@/components/help/HelpContactSection';
 import { GettingStartedGuide } from '@/components/help/GettingStartedGuide';
 import { VideoTutorialsSection } from '@/components/help/VideoTutorialsSection';
 import { KeyboardShortcutsSection } from '@/components/help/KeyboardShortcutsSection';
+import { UssdSection } from '@/components/help/UssdSection';
 
 const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   getting_started: Zap,
@@ -55,6 +56,7 @@ export default function HelpCenter() {
   const guideRef = useRef<HTMLDivElement>(null);
   const videosRef = useRef<HTMLDivElement>(null);
   const shortcutsRef = useRef<HTMLDivElement>(null);
+  const ussdRef = useRef<HTMLDivElement>(null);
   const faqRef = useRef<HTMLDivElement>(null);
 
   const scrollTo = (ref: React.RefObject<HTMLDivElement>) => {
@@ -64,6 +66,7 @@ export default function HelpCenter() {
   const quickLinks = [
     { title: 'Getting Started Guide', icon: Book, action: () => scrollTo(guideRef) },
     { title: 'Video Tutorials', icon: Video, action: () => scrollTo(videosRef) },
+    { title: 'Phone (USSD)', icon: Smartphone, action: () => scrollTo(ussdRef) },
     { title: 'Keyboard Shortcuts', icon: Keyboard, action: () => scrollTo(shortcutsRef) },
     { title: 'API Documentation', icon: ExternalLink, action: () => setApiDocsOpen(true) },
   ];
@@ -103,7 +106,7 @@ export default function HelpCenter() {
         </div>
 
         {/* Quick Links - Now functional */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {quickLinks.map((link) => (
             <Card
               key={link.title}
@@ -129,6 +132,11 @@ export default function HelpCenter() {
         {/* Video Tutorials */}
         <div ref={videosRef}>
           <VideoTutorialsSection />
+        </div>
+
+        {/* Phone USSD */}
+        <div ref={ussdRef}>
+          <UssdSection />
         </div>
 
         {/* Main Content Tabs */}
