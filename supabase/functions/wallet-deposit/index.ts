@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       .from("business_members")
       .select("business_id")
       .eq("user_id", user!.id)
-      .eq("status", "active")
+      .eq("is_active", true)
       .limit(1)
       .maybeSingle();
 

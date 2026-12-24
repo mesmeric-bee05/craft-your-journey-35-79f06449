@@ -4,6 +4,7 @@ import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/lib/supabaseConfig';
+import { resilientFetch } from '@/lib/resilientFetch';
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -13,5 +14,9 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: brokeredPreviewStorage(),
     persistSession: true,
     autoRefreshToken: true,
-  }
+  },
+  global: {
+    // Timeout + retry for reads on slow or unstable networks.
+    fetch: resilientFetch,
+  },
 });
