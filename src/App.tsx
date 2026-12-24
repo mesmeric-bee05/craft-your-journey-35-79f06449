@@ -12,6 +12,7 @@ import { RequireOnboarding } from "@/components/auth/RequireOnboarding";
 import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import { OfflineIndicator } from "@/pwa/OfflineIndicator";
 import { getPublicAppOrigin } from "@/lib/publicAppUrl";
+import { isTransientNetworkError } from "@/lib/resilientFetch";
 
 const MFAChallenge = lazy(() =>
   import("./components/auth/MFAChallenge").then(({ MFAChallenge }) => ({ default: MFAChallenge })),
@@ -68,7 +69,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: 1,
+      // Retry only network-style failures, with a short backoff on poor links.
+      retry: (failureCount, error) => failureCount < 2 && isTransientNetworkError(error),
+      retryDelay: (attemptIndex) => Math.min(500 * 2 ** attemptIndex, 4000),
       refetchOnWindowFocus: false,
     },
     mutations: {
