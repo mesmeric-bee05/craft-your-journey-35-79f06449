@@ -14,6 +14,14 @@ export function OfflineIndicator() {
     if (online && queued > 0) void flushOutbox();
   }, [online, queued]);
 
+  // On a flaky link the browser can say "online" while requests still fail.
+  // Keep trying to drain the queue every 15 seconds while items remain.
+  useEffect(() => {
+    if (!online || queued === 0) return;
+    const id = window.setInterval(() => { void flushOutbox(); }, 15_000);
+    return () => window.clearInterval(id);
+  }, [online, queued]);
+
   if (online && queued === 0) return null;
 
   return (
