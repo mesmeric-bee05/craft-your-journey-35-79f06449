@@ -1,13 +1,15 @@
 /**
  * Fetch wrapper for weak, slow or crowded networks.
  *
- * - Adds a timeout so a stuck request never freezes a screen.
+ * - Adds a timeout so a stuck request never freezes a screen (25 s for reads,
+ *   60 s for writes so slow uploads on weak links can finish).
  * - Retries safe reads (GET and HEAD) on network failure, 429 and 5xx with a
  *   short exponential backoff (400 ms, 800 ms). Writes are never retried here
  *   so a payment or message is not sent twice; the offline outbox handles those.
  * - Respects a caller's AbortSignal.
  */
-const DEFAULT_TIMEOUT_MS = 25_000;
+const READ_TIMEOUT_MS = 25_000;
+const WRITE_TIMEOUT_MS = 60_000;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function sleep(ms: number): Promise<void> {
@@ -20,6 +22,7 @@ export const resilientFetch: typeof fetch = async (input, init) => {
   ).toUpperCase();
   const safe = SAFE_METHODS.has(method);
   const maxAttempts = safe ? 3 : 1;
+  const timeoutMs = safe ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS;
   let lastError: unknown;
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -32,7 +35,7 @@ export const resilientFetch: typeof fetch = async (input, init) => {
     }
     const timer = setTimeout(
       () => controller.abort(new DOMException("Request timed out", "TimeoutError")),
-      DEFAULT_TIMEOUT_MS,
+      timeoutMs,
     );
 
     try {

@@ -50,9 +50,10 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         skipWaiting: true,
         // Page loads go to the network first (route below), so live pages such as the
-        // assistant approval screen are never swapped for the offline page. Only when
-        // the network fails and the page is not cached does offline.html show.
-        navigateFallback: "/offline.html",
+        // assistant approval screen are never swapped for the offline page. A
+        // navigateFallback route would match every page load before the runtime route,
+        // so offline.html is attached to the navigate route as its precache fallback.
+        navigateFallback: null,
         navigateFallbackDenylist: [/^\/~oauth/, /^\/\.lovable\//, /^\/api\//, /^\/functions\//],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
@@ -65,6 +66,7 @@ export default defineConfig(({ mode }) => ({
               cacheName: "sr-html",
               networkTimeoutSeconds: 4,
               expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 7 },
+              precacheFallback: { fallbackURL: "offline.html" },
             },
           },
           {
