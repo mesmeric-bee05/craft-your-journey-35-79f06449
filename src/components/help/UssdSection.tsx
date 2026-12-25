@@ -70,12 +70,18 @@ export function UssdSection() {
         </div>
 
         <div className="rounded-lg border border-border p-4">
-          <h4 className="mb-2 text-sm font-medium">For the account owner: get the short code live</h4>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Buy a USSD short code from a mobile network or an aggregator (for example Africa&rsquo;s Talking).</li>
-            <li>Set the aggregator callback URL to <code className="break-all rounded bg-muted px-1 py-0.5 text-xs">https://kvvaaupclqzjelgcsrbe.supabase.co/functions/v1/ussd?token=&lt;USSD_CALLBACK_TOKEN&gt;</code>, using the value saved in the Supabase secret <code className="rounded bg-muted px-1 py-0.5 text-xs">USSD_CALLBACK_TOKEN</code>.</li>
-            <li>Dial the new code on a real phone and test: balance, top up with a small amount, recent activity.</li>
-            <li>After that, replace &ldquo;not assigned yet&rdquo; in this Help section with the real short code.</li>
+          <h4 className="mb-2 text-sm font-medium">For the account owner: how to buy a short code in Kenya</h4>
+          <p className="mb-3 text-sm text-muted-foreground">
+            In Kenya, short codes are given out by the mobile networks (Safaricom, Airtel, Telkom) or by a licensed content service provider (an aggregator) that works with them. You do not apply to the regulator directly unless you already hold a licence. A licensed provider can submit the request for you.
+          </p>
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+            <li><span className="font-medium text-foreground">Choose shared or dedicated.</span> A shared code is an extension such as <code className="rounded bg-muted px-1 py-0.5 text-xs">*711*123#</code>. It is cheaper and starts faster. A dedicated code such as <code className="rounded bg-muted px-1 py-0.5 text-xs">*123#</code> is yours alone, costs more and takes longer.</li>
+            <li><span className="font-medium text-foreground">Pick a provider and ask for a written quote.</span> Ask for the setup cost, the monthly cost, the cost per session, and who pays: you or the person dialing. Fees differ by provider and code type, so we do not show a price here.</li>
+            <li><span className="font-medium text-foreground">Check the provider&rsquo;s papers.</span> The provider must hold a valid compliance certificate from the Communications Authority of Kenya. Ask to see it.</li>
+            <li><span className="font-medium text-foreground">Send your documents.</span> A provider will usually ask for your business registration or CR12, your KRA PIN, a signed application form on company letterhead, and your licence if your business needs one (for example a SACCO).</li>
+            <li><span className="font-medium text-foreground">Give the provider the callback URL.</span> The menu already runs on our side. Set the callback URL to <code className="break-all rounded bg-muted px-1 py-0.5 text-xs">https://kvvaaupclqzjelgcsrbe.supabase.co/functions/v1/ussd?token=&lt;USSD_CALLBACK_TOKEN&gt;</code>, using the value saved in the Supabase secret <code className="rounded bg-muted px-1 py-0.5 text-xs">USSD_CALLBACK_TOKEN</code>. Do not share that token in public.</li>
+            <li><span className="font-medium text-foreground">Wait for activation.</span> The network tests the menu, then switches the code on. Timelines differ, so confirm them with the provider.</li>
+            <li><span className="font-medium text-foreground">Test on a real phone.</span> Dial the new code and test: balance, a small top up, recent activity. Then replace &ldquo;not assigned yet&rdquo; in this Help section with the real short code.</li>
           </ol>
         </div>
       </CardContent>
